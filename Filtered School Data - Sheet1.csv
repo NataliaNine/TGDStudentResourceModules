@@ -1,0 +1,9 @@
+unitid,School Name,Latitude,Longitude,city,state,University Main URL,Direct App Allowed,State MAP SO Score,State MAP GI Score,Admissions Score,Admissions Percentage,Campus Score,Campus Percentage
+171100,Michigan State University,42.725000,-84.480000,East Lansing,Michigan,https://msu.edu,Yes,12.25,15.25,7,77.80%,3.5,70.00%
+214777,Pennsylvania State University-Main Campus,40.798330,-77.860000,University Park,Pennsylvania,https://www.psu.edu,Yes,6,9.75,5,55.60%,4,80.00%
+145600,University of Illinois Chicago,41.871670,-87.649170,Chicago,Illinois,https://www.uic.edu,No,20,22.5,,,4.5,90.00%
+145637,University of Illinois Urbana-Champaign,40.110560,-88.228330,Champaign,Illinois,https://illinois.edu,No,20,22.5,,,4.5,90.00%
+170976,University of Michigan-Ann Arbor,42.276944,-83.738056,Ann Arbor,Michigan,https://umich.edu,No,12.25,15.25,,,4.5,90.00%
+215293,University of Pittsburgh-Pittsburgh Campus,40.444600,-79.953300,Pittsburgh,Pennsylvania,https://www.pitt.edu,Yes,6,9.75,7,77.80%,5,100.00%
+240444,University of Wisconsin-Madison,43.075300,-89.404200,Madison,Wisconsin,https://www.wisc.edu,Yes,11.5,4.75,5.5,78.60%,5,100.00%
+240453,University of Wisconsin-Milwaukee,43.075000,-87.882900,Milwaukee,Wisconsin,https://uwm.edu,Yes,11.5,4.75,5.5,78.60%,4.5,90.00%

@@ -1,0 +1,261 @@
+---
+title: "Week 3 Application Assignment"
+author: "Natalia Croomhill"
+date: "November 19, 2026"
+output: html_document
+---
+
+
+```{r library, warning=FALSE, message=FALSE, include=FALSE}
+library(tidyverse)
+library(sf)
+library(tigris)
+library(plotly)
+library(educationdata)
+
+# Cache Census shapefiles locally so repeated runs are instant
+options(tigris_use_cache = TRUE)
+```
+
+```{r data, message=FALSE}
+# Data from:
+# https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-total.html
+
+# Reading in Census Data
+census <- read_csv("co-est2024-alldata.csv")
+
+target_states <- c("Michigan", "Illinois", "Indiana", "Ohio", "Pennsylvania", "Wisconsin")
+
+# 2. In your data chunk: Pull IPEDS institutional directory for your 5 states
+ipeds_dir <- get_education_data(
+  level = "college-university",
+  source = "ipeds",
+  topic = "directory",
+  filters = list(year = 2022, fips = c(17, 18, 26, 39, 42))
+)
+
+# Quick sanity check on row count and columns
+glimpse(ipeds_dir)
+
+#### LEFT OFF HERE
+
+# Step 1 - Filter target states, exclude state-level totals (COUNTY == "000"), and build 5-digit GEOID
+region_census <- census %>%
+  filter(STNAME %in% target_states, COUNTY != "000") %>%
+  mutate(
+    GEOID = paste0(STATE, COUNTY),
+    pct_change_2024 = (NPOPCHG2024 / POPESTIMATE2023) * 100,
+    change_level = fct_rev(cut(
+      pct_change_2024,
+      breaks = c(-Inf, -1.0, -0.5, 0, 0.5, 1.0, Inf),
+      labels = c(
+        "Less than -1.0%",
+        "-1.0% to -0.5%",
+        "-0.5% to 0.0%",
+        "0.0% to +0.5%",
+        "+0.5% to +1.0%",
+        "Greater than +1.0%"
+      )
+    ))
+  )
+
+# Step 2 - Fetch simplified county and state boundaries from Census TIGER/Line
+region_counties_sf <- counties(state = target_states, cb = TRUE, resolution = "20m", year = 2024) %>%
+  left_join(region_census, by = "GEOID")
+
+state_borders_sf <- states(cb = TRUE, resolution = "20m", year = 2024) %>%
+  filter(NAME %in% target_states)
+
+# Step 3 - Convert the county names to lowercase because the names must match exactly.
+# il_census$CTYNAME <- tolower(il_census$CTYNAME)
+# New:
+# Step 3 - Convert BOTH state and county names to lowercase to match map_data()
+region_census$STNAME  <- tolower(region_census$STNAME)
+region_census$CTYNAME <- tolower(region_census$CTYNAME)
+
+# Step 4 - Remove periods from observations.
+# il_census$CTYNAME <- gsub("\\.", "", il_census$CTYNAME)
+
+
+region_census$CTYNAME <- gsub("\\.", "", region_census$CTYNAME)
+
+# Step 5 - Remove the observation for your full state, since it is not a county.
+#il_census <- il_census %>% 
+#  filter(CTYNAME != "illinois")
+# New:
+# Step 5 - Remove the state-level summary rows (where county name equals state name)
+region_census <- region_census %>% 
+  filter(CTYNAME != STNAME)
+
+# Step 6 - Get YOURSTATE county shapes.
+#il_shape <- map_data("county", "illinois")
+# New:
+# Step 6 - Pass the lowercase state vector directly into map_data()
+region_shape <- map_data("county", region = tolower(target_states))
+
+# Step 7 - Combine data with shapes.
+#il_census_map <- left_join(
+#  il_shape,
+#  il_census,
+#  by = join_by(subregion == CTYNAME)
+#)
+# New:
+# Step 7 - Join on BOTH state (region) and county (subregion) so shared county names don't collide
+region_census_map <- left_join(
+  region_shape,
+  region_census,
+  by = join_by(region == STNAME, subregion == CTYNAME)
+)
+
+# Extra stuff from Natalia
+
+# Cook County vastly overshadows the growth numbers for the rest of the state, lets convert it to
+# percentages and add more colors to the gradient
+
+# Step 8 - Calculate 2024 percentage change and bin into discrete levels
+# il_census_map <- il_census_map %>%
+#   mutate(
+#     pct_change_2024 = (NPOPCHG2024 / POPESTIMATE2023) * 100,
+#     change_level = fct_rev(cut(
+#       pct_change_2024,
+#       breaks = c(-Inf, -1.0, -0.5, 0, 0.5, 1.0, Inf),
+#       labels = c(
+#         "Less than -1.0%",
+#         "-1.0% to -0.5%",
+#         "-0.5% to 0.0%",
+#         "0.0% to +0.5%",
+#         "+0.5% to +1.0%",
+#         "Greater than +1.0%"))
+#     )
+#   )
+region_census_map <- region_census_map %>%
+  mutate(
+    pct_change_2024 = (NPOPCHG2024 / POPESTIMATE2023) * 100,
+    change_level = fct_rev(cut(
+      pct_change_2024,
+      breaks = c(-Inf, -1.0, -0.5, 0, 0.5, 1.0, Inf),
+      labels = c(
+        "Less than -1.0%",
+        "-1.0% to -0.5%",
+        "-0.5% to 0.0%",
+        "0.0% to +0.5%",
+        "+0.5% to +1.0%",
+        "Greater than +1.0%"
+      )
+    ))
+  )
+```
+
+```{r}
+# Map it!
+
+# State capitals & major cities
+capitals <- tibble(
+  long = c(-89.6437, -84.5555, -86.1581, -82.9988, -76.8867),
+  lat = c(39.8017, 42.7325, 39.7684, 39.9612, 40.2732),
+  names = c("Springfield", "Lansing", "Indianapolis", "Columbus", "Harrisburg")
+)
+
+major_cities <- tibble(
+  long = c(-87.6298, -83.0458, -75.1652, -81.6944, -84.5120, -79.9959, -85.6681),
+  lat = c(41.8781, 42.3314, 39.9526, 41.4993, 39.1031, 40.4406, 42.9634),
+  names = c("Chicago", "Detroit", "Philadelphia", "Cleveland", "Cincinnati", "Pittsburgh", "Grand Rapids"),
+  hjust = c(1, 0, 1, 0, 1, 0, 1),
+  nudge_x = c(-0.18, 0.18, -0.18, 0.18, -0.18, 0.18, -0.18),
+  nudge_y = c(0, 0.12, 0.12, -0.12, -0.05, 0.12, 0.08)
+)
+
+# Build the map with geom_sf()
+map_sf <- ggplot() +
+  # Layer 1: Counties with rich hover tooltips
+  geom_sf(
+    data = region_counties_sf,
+    aes(
+      fill = change_level,
+      text = paste0(
+        "<b>", NAME, " County, ", STNAME, "</b><br>",
+        "2024 Pop: ", scales::comma(POPESTIMATE2024), "<br>",
+        "Net Change: ", scales::comma(NPOPCHG2024), " (", round(pct_change_2024, 2), "%)<br>",
+        "Domestic Mig: ", scales::comma(DOMESTICMIG2024), "<br>",
+        "Intl Mig: ", scales::comma(INTERNATIONALMIG2024)
+      )
+    ),
+    color = "white",
+    linewidth = 0.2
+  ) +
+  # Layer 2: State borders (hoverinfo disabled cleanly below)
+  geom_sf(
+    data = state_borders_sf,
+    fill = NA,
+    color = "grey25",
+    linewidth = 0.5
+  ) +
+  # Layer 3: Capitals & major cities
+  geom_point(
+    data = capitals,
+    aes(x = long, y = lat, text = paste0("<b>Capital:</b> ", names)),
+    shape = 23,
+    color = "black",
+    fill = "blue",
+    size = 3.5
+  ) +
+  geom_text(
+    data = capitals,
+    aes(x = long, y = lat, label = names),
+    size = 3,
+    color = "black",
+    fontface = "bold",
+    nudge_y = -0.22
+  ) +
+  geom_point(
+    data = major_cities,
+    aes(x = long, y = lat, text = paste0("<b>City:</b> ", names)),
+    shape = 21,
+    color = "black",
+    fill = "white",
+    size = 3
+  ) +
+  geom_text(
+    data = major_cities,
+    aes(x = long, y = lat, label = names),
+    size = 3,
+    color = "black",
+    fontface = "bold",
+    hjust = 1,
+    nudge_x = -0.18
+  ) +
+  # Styling & pastel palette
+  labs(
+    title = "2024 Population Change by County — Great Lakes & Mid-Atlantic",
+    fill = "Population Change (%)"
+  ) +
+  theme_void() +
+  scale_fill_manual(
+    values = c(
+      "Less than -1.0%"    = "#BDB2FF",
+      "-1.0% to -0.5%"     = "#A0C4FF",
+      "-0.5% to 0.0%"      = "#CAFFBF",
+      "0.0% to +0.5%"      = "#FDFFB6",
+      "+0.5% to +1.0%"     = "#FFD6A5",
+      "Greater than +1.0%" = "#FFADAD"
+    ),
+    na.value = "grey90",
+    drop = FALSE
+  ) +
+  theme(
+    legend.position = "right",
+    legend.key.size = unit(0.45, "cm"),
+    legend.title = element_text(face = "bold", size = 10),
+    legend.text = element_text(size = 9)
+  )
+
+# Render interactive map and skip hover on the state-border layer (trace 7)
+ggplotly(map_sf, tooltip = "text", width = 950, height = 650) %>%
+  style(hoverinfo = "skip", traces = 7) %>%
+  layout(
+    hoverlabel = list(
+      bgcolor = "white",
+      font = list(size = 12, color = "black")
+    )
+  )
+```
