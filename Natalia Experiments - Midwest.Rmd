@@ -17,10 +17,39 @@ options(tigris_use_cache = TRUE)
 
 ```{r data, message=FALSE}
 # Load institution dataset (scales automatically to larger CSV files)
-schools <- read_csv("Filtered School Data - Sheet1.csv")
+schools <- read_csv("Filtered School Data - Sheet1.csv")%>%
+  mutate(
+    nudge_x   = replace_na(nudge_x, 0),
+    nudge_y   = replace_na(nudge_y, 0),
+    campus_pct_num = parse_number(`Campus Percentage`),
+    hjust_val = case_when(
+      nudge_x > 0 ~ 0,    # Anchor left edge of text to the right of the point
+      nudge_x < 0 ~ 1,    # Anchor right edge of text to the left of the point
+      TRUE        ~ 0.5   # Center text horizontally when nudge_x == 0
+    ),
+    hover_text = paste0(
+      "<b>", `School Name`, "</b><br>",
+      city, ", ", state, "<br>",
+      "Direct App Allowed: ", `Direct App Allowed`, "<br>",
+      "Admissions Score (PCT): ", ifelse(is.na(`Admissions Score`), "N/A", paste0(sprintf("%.2f", `Admissions Score`), " (", `Admissions Percentage`, ")")), "<br>",
+      "Campus Score (PCT): ", sprintf("%.2f", `Campus Score`), " (", `Campus Percentage`, ")<br>",
+      "State MAP SO Score: ", sprintf("%.2f", `State MAP SO Score`), "<br>",
+      "State MAP GI Score: ", sprintf("%.2f", `State MAP GI Score`)
+    )
+  )
+
+# Output verification table to the R console
+schools %>%
+  select(`School Name Short`, nudge_x, nudge_y, hjust_val) %>%
+  print(n = Inf)
 
 # Regional scope: keep fixed regional context or switch to unique(schools$state) for dynamic scaling
-target_states <- c("Michigan", "Illinois", "Indiana", "Ohio", "Pennsylvania", "Wisconsin")
+# Hardcoded list
+#target_states <- c("Michigan", "Illinois", "Indiana", "Ohio", "Pennsylvania", "Wisconsin")
+# Pull state list from CSV data
+extra_states <- c("Indiana","Ohio")
+target_states <- unique(c(na.omit(schools$state), extra_states))
+
 
 # Fetch simplified county and state boundaries from Census TIGER/Line (NAD83 / EPSG:4269)
 region_counties_sf <- counties(state = target_states, cb = TRUE, resolution = "20m", year = 2024)
@@ -72,39 +101,50 @@ map_sf <- ggplot() +
     aes(
       x = Longitude,
       y = Latitude,
-      text = paste0(
-        "<b>", `School Name`, "</b><br>", # Admissions Score	Admissions Percentage	Campus Score	Campus Percentage
-        city, ", ", state, "<br>",
-        "Admissions Score (PCT): ", sprintf("%.2f", `Admissions Score`), " (", sprintf("%.2f", `Admissions Percentage`), "%)<br>",
-        "Campus Score (PCT0): ", sprintf("%.2f", `State MAP GI Score`), " (", sprintf("%.2f", `Campus Percentage`), "%)<br>",
-        "State MAP SO Score: ", sprintf("%.2f", `State MAP SO Score`), "<br>",
-        "State MAP GI Score: ", sprintf("%.2f", `State MAP GI Score`)
-      )
+      fill = campus_pct_num,
+      text = hover_text
     ),
     shape = 23,
     color = "black",
-    fill = "blue",
     size = 3.5
   ) +
   # Trace 4: Uniform global text labels below each marker 
   geom_text(
     data = schools,
     aes(
-      x = Longitude,
-      y = Latitude,
-      label = `School Name Short`
+      x = Longitude + nudge_x,
+      y = Latitude + nudge_y,
+      label = `School Name Short`,
+      hjust = hjust_val,
+      text = hover_text
     ),
     size = 3,
     color = "black",
-    fontface = "bold",
-    nudge_y = -0.33
+    fontface = "bold"
+  ) +
+  # Pastel rainbow scale: Low (Coral/Red) -> High (Violet/Lavender)
+  scale_fill_gradientn(
+    colours = c(
+      "#FFADAD", # Coral / Red (Low)
+      "#FFD6A5", # Peach / Orange
+      "#FDFFB6", # Butter Yellow
+      "#CAFFBF", # Mint Green
+      "#A0C4FF", # Sky Blue
+      "#BDB2FF"  # Lavender / Violet (High)
+    ),
+    limits = c(0, 100), # Anchors 0% at Coral/Red and 100% at Lavender/Violet across datasets
+    labels = scales::label_percent(scale = 1),
+    name = "Campus Score (%)"
   ) +
   labs(
     title = "Target Institutions & Movement Advancement Project (MAP) State Policy Scores"
   ) +
-  theme_void() +
+ theme_void() +
   theme(
-    plot.title = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 10))
+    plot.title      = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 10)),
+    legend.position = "right",
+    legend.title    = element_text(face = "bold", size = 10),
+    legend.text     = element_text(size = 9)
   )
 
 # Render interactive map: skip hover on County (Trace 1) and State (Trace 2) polygons
