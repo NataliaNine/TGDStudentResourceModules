@@ -2,39 +2,130 @@
 title: "Capstone Institutional Policy & State MAP Score Visualization"
 author: "Natalia Croomhill"
 date: "November 23, 2026"
-output: html_document
+output:
+  html_document:
+    theme:
+      version: 5
+      bg: "#FAFAFC"
+      fg: "#1E2229"
+      primary: "#5BCEFA"
+      base_font:
+        google: "Inter"
+      heading_font:
+        google: "Plus Jakarta Sans"
 ---
 
-```{r library, warning=FALSE, message=FALSE, include=FALSE}
+<style>
+  /* Full-width page container polish */
+  .main-container {
+    max-width: 1040px !important;
+    padding-top: 24px;
+    padding-bottom: 40px;
+  }
+
+  /* Styled header card with transgender flag top accent stripe */
+  #header {
+    background: linear-gradient(135deg, #F4FAFE 0%, #FFFFFF 50%, #FFF5F7 100%);
+    border: 1px solid #E2E8F0;
+    border-top: 6px solid transparent;
+    border-image: linear-gradient(
+      90deg,
+      #5BCEFA 0%,
+      #5BCEFA 20%,
+      #F5A9B8 20%,
+      #F5A9B8 40%,
+      #FFFFFF 40%,
+      #FFFFFF 60%,
+      #F5A9B8 60%,
+      #F5A9B8 80%,
+      #5BCEFA 80%,
+      #5BCEFA 100%
+    ) 1;
+    border-radius: 0 0 10px 10px;
+    padding: 24px 28px 20px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 10px rgba(30, 34, 41, 0.05);
+  }
+
+  /* Title & subtitle typography */
+  #header h1.title {
+    font-weight: 700;
+    font-size: 1.75rem;
+    color: #1E2229;
+    margin-top: 0;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+
+  #header h3.subtitle {
+    font-weight: 400;
+    font-size: 1.05rem;
+    color: #4A5568;
+    margin-top: 0;
+    margin-bottom: 14px;
+  }
+
+  /* Author & Date inline badge styling */
+  #header h4.author,
+  #header h4.date {
+    display: inline-block;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #2D3748;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+    padding: 4px 12px;
+    margin-right: 8px;
+    margin-top: 4px;
+    margin-bottom: 0;
+  }
+
+  /* Frame the interactive Plotly map in a matching white card */
+  .plotly.html-widget {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 2px 10px rgba(30, 34, 41, 0.05);
+    margin: 0 auto;
+  }
+</style>
+
+```{r library, warning=FALSE, message=FALSE, echo=FALSE}
 library(tidyverse)
 library(sf)
 library(tigris)
 library(plotly)
+library(gglgbtq)
+
+# Retrieve the 3-color Transgender flag palette (light blue, light pink, white)
+#palette_lgbtq("transgender")
 
 # Cache Census shapefiles locally so repeated runs are instant
 options(tigris_use_cache = TRUE)
 ```
 
-```{r data, message=FALSE}
+```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
 # Load institution dataset (scales automatically to larger CSV files)
-schools <- read_csv("Filtered School Data - Sheet1.csv")%>%
+schools <- read_csv("Filtered School Data - Sheet1.csv") %>%
   mutate(
-    nudge_x   = replace_na(nudge_x, 0),
-    nudge_y   = replace_na(nudge_y, 0),
+    nudge_x        = replace_na(nudge_x, 0),
+    nudge_y        = replace_na(nudge_y, 0),
     campus_pct_num = parse_number(`Campus Percentage`),
-    hjust_val = case_when(
+    hjust_val      = case_when(
       nudge_x > 0 ~ 0,    # Anchor left edge of text to the right of the point
       nudge_x < 0 ~ 1,    # Anchor right edge of text to the left of the point
       TRUE        ~ 0.5   # Center text horizontally when nudge_x == 0
     ),
-    hover_text = paste0(
+    hover_text     = paste0(
       "<b>", `School Name`, "</b><br>",
       city, ", ", state, "<br>",
       "Direct App Allowed: ", `Direct App Allowed`, "<br>",
       "Admissions Score (PCT): ", ifelse(is.na(`Admissions Score`), "N/A", paste0(sprintf("%.2f", `Admissions Score`), " (", `Admissions Percentage`, ")")), "<br>",
       "Campus Score (PCT): ", sprintf("%.2f", `Campus Score`), " (", `Campus Percentage`, ")<br>",
-      "State MAP SO Score: ", sprintf("%.2f", `State MAP SO Score`), "<br>",
-      "State MAP GI Score: ", sprintf("%.2f", `State MAP GI Score`)
+      "State MAP GI Score: ", sprintf("%.2f", `State MAP GI Score`), "<br>",
+      "State MAP SO Score: ", sprintf("%.2f", `State MAP SO Score`)
     )
   )
 
@@ -43,72 +134,123 @@ schools %>%
   select(`School Name Short`, nudge_x, nudge_y, hjust_val) %>%
   print(n = Inf)
 
-# Regional scope: keep fixed regional context or switch to unique(schools$state) for dynamic scaling
-# Hardcoded list
-#target_states <- c("Michigan", "Illinois", "Indiana", "Ohio", "Pennsylvania", "Wisconsin")
-# Pull state list from CSV data
-extra_states <- c("Indiana","Ohio")
-target_states <- unique(c(na.omit(schools$state), extra_states))
+# MAP Gender Identity Policy Score tier levels matching the MAP classification chart
+map_gi_levels <- c(
+  "High Gender Identity Policy Score",
+  "Medium Gender Identity Policy Score",
+  "Fair Gender Identity Policy Score",
+  "Low Gender Identity Policy Score",
+  "Negative Gender Identity Policy Score"
+)
 
+# Fallback State MAP GI Scores for regional context states not present in the CSV
+extra_state_scores <- tibble(
+  state = c("Indiana", "Ohio"),
+  `State MAP GI Score` = c(-5.00, -5.00)
+)
+
+# Extract one State MAP GI Score per state from the CSV, fill missing context states, and bin into tiers
+state_scores <- schools %>%
+  filter(!is.na(state)) %>%
+  group_by(state) %>%
+  slice_head(n = 1) %>%
+  ungroup() %>%
+  select(state, `State MAP GI Score`) %>%
+  bind_rows(extra_state_scores) %>%
+  distinct(state, .keep_all = TRUE) %>%
+  mutate(
+    map_gi_tier = factor(
+      case_when(
+        `State MAP GI Score` >= 20 ~ "High Gender Identity Policy Score",
+        `State MAP GI Score` >= 13 ~ "Medium Gender Identity Policy Score",
+        `State MAP GI Score` >= 7  ~ "Fair Gender Identity Policy Score",
+        `State MAP GI Score` >= 0  ~ "Low Gender Identity Policy Score",
+        TRUE                       ~ "Negative Gender Identity Policy Score"
+      ),
+      levels = map_gi_levels
+    )
+  )
+
+# Pull state list dynamically from CSV data + extra regional context states
+target_states <- unique(c(na.omit(schools$state), extra_state_scores$state))
 
 # Fetch simplified county and state boundaries from Census TIGER/Line (NAD83 / EPSG:4269)
 region_counties_sf <- counties(state = target_states, cb = TRUE, resolution = "20m", year = 2024)
 
 state_borders_sf <- states(cb = TRUE, resolution = "20m", year = 2024) %>%
-  filter(NAME %in% target_states)
-
+  filter(NAME %in% target_states) %>%
+  left_join(state_scores, by = c("NAME" = "state"))
 
 ```
 
-```{r}
+```{r map, warning=FALSE, message=FALSE, echo=FALSE}
 # Map it!
 
-# State capitals & major cities
-capitals <- tibble(
-  long = c(-89.6437, -84.5555, -86.1581, -82.9988, -76.8867),
-  lat = c(39.8017, 42.7325, 39.7684, 39.9612, 40.2732),
-  names = c("Springfield", "Lansing", "Indianapolis", "Columbus", "Harrisburg")
-)
-
-major_cities <- tibble(
-  long = c(-87.6298, -83.0458, -75.1652, -81.6944, -84.5120, -79.9959, -85.6681),
-  lat = c(41.8781, 42.3314, 39.9526, 41.4993, 39.1031, 40.4406, 42.9634),
-  names = c("Chicago", "Detroit", "Philadelphia", "Cleveland", "Cincinnati", "Pittsburgh", "Grand Rapids"),
-  hjust = c(1, 0, 1, 0, 1, 0, 1),
-  nudge_x = c(-0.18, 0.18, -0.18, 0.18, -0.18, 0.18, -0.18),
-  nudge_y = c(0, 0.12, 0.12, -0.12, -0.05, 0.12, 0.08)
-)
+# State capitals & major cities - may or may not use in final product, if not used, delete this block
+# capitals <- tibble(
+#   long = c(-89.6437, -84.5555, -86.1581, -82.9988, -76.8867),
+#   lat = c(39.8017, 42.7325, 39.7684, 39.9612, 40.2732),
+#   names = c("Springfield", "Lansing", "Indianapolis", "Columbus", "Harrisburg")
+# )
+# 
+# major_cities <- tibble(
+#   long = c(-87.6298, -83.0458, -75.1652, -81.6944, -84.5120, -79.9959, -85.6681),
+#   lat = c(41.8781, 42.3314, 39.9526, 41.4993, 39.1031, 40.4406, 42.9634),
+#   names = c("Chicago", "Detroit", "Philadelphia", "Cleveland", "Cincinnati", "Pittsburgh", "Grand Rapids"),
+#   hjust = c(1, 0, 1, 0, 1, 0, 1),
+#   nudge_x = c(-0.18, 0.18, -0.18, 0.18, -0.18, 0.18, -0.18),
+#   nudge_y = c(0, 0.12, 0.12, -0.12, -0.05, 0.12, 0.08)
+# )
 
 # Build the map with geom_sf()
 map_sf <- ggplot() +
-  # Trace 1: County basemap polygons (borders visible, hover disabled)
-  geom_sf(
-    data = region_counties_sf,
-    fill = "grey97",
-    color = "white",
-    linewidth = 0.25
-  ) +
-  # Trace 2: State borders (hover disabled)
+  # State polygons shaded using MAP's 5-tier Gender Identity Policy Score palette
   geom_sf(
     data = state_borders_sf,
-    fill = NA,
-    color = "grey30",
-    linewidth = 0.55
+    aes(fill = map_gi_tier),
+    color = "white",
+    linewidth = 0.65
   ) +
-  # Trace 3: Institution markers styled identically to the original state capitals layer
+  scale_fill_manual(
+    values = c(
+      "High Gender Identity Policy Score"     = "#8E9372", # Faded Olive (IL)
+      "Medium Gender Identity Policy Score"   = "#CBE2B5", # Light Sage Green (MI)
+      "Fair Gender Identity Policy Score"     = "#FCE19C", # Soft Cream/Yellow (PA)
+      "Low Gender Identity Policy Score"      = "#F39C4F", # Warm Amber/Orange (WI)
+      "Negative Gender Identity Policy Score" = "#E07A70"  # Soft Coral-Red (OH, IN — higher contrast for black text)
+    ),
+    na.value = "grey90",
+    drop = FALSE,
+    name = "MAP Gender Identity Policy Score"
+  ) +
+  # County borders drawn subtly over the shaded states
+  geom_sf(
+    data = region_counties_sf,
+    fill = NA,
+    color = alpha("white", 0.45),
+    linewidth = 0.2
+  ) +
+  # Black diamond outline backing for institution markers
+  geom_point(
+    data = schools,
+    aes(x = Longitude, y = Latitude),
+    shape = 18,
+    color = "black",
+    size = 3.5
+  ) +
+  # Institution markers colored by Campus Percentage (pastel rainbow)
   geom_point(
     data = schools,
     aes(
       x = Longitude,
       y = Latitude,
-      fill = campus_pct_num,
+      color = campus_pct_num,
       text = hover_text
     ),
-    shape = 23,
-    color = "black",
-    size = 3.5
+    shape = 18,
+    size = 2.4
   ) +
-  # Trace 4: Uniform global text labels below each marker 
+  # Per-row nudged and auto-justified text labels
   geom_text(
     data = schools,
     aes(
@@ -118,28 +260,34 @@ map_sf <- ggplot() +
       hjust = hjust_val,
       text = hover_text
     ),
-    size = 3,
+    size = 3.7,
     color = "black",
     fontface = "bold"
   ) +
-  # Pastel rainbow scale: Low (Coral/Red) -> High (Violet/Lavender)
-  scale_fill_gradientn(
-    colours = c(
-      "#FFADAD", # Coral / Red (Low)
-      "#FFD6A5", # Peach / Orange
-      "#FDFFB6", # Butter Yellow
-      "#CAFFBF", # Mint Green
-      "#A0C4FF", # Sky Blue
-      "#BDB2FF"  # Lavender / Violet (High)
-    ),
-    limits = c(0, 100), # Anchors 0% at Coral/Red and 100% at Lavender/Violet across datasets
+  # Pastel rainbow scale for school markers: Low (Coral/Red) -> High (Violet/Lavender)
+  # scale_color_gradientn(
+  #   colours = c(
+  #     "#FFADAD", # Coral / Red (Low)
+  #     "#FFD6A5", # Peach / Orange
+  #     "#FDFFB6", # Butter Yellow
+  #     "#CAFFBF", # Mint Green
+  #     "#A0C4FF", # Sky Blue
+  #     "#BDB2FF"  # Lavender / Violet (High)
+  #   ),
+  #   limits = c(0, 100),
+  #   labels = scales::label_percent(scale = 1),
+  #   name = "<b>Campus Score (%)</b>"
+  # ) +
+  scale_color_gradientn(
+    colours = palette_lgbtq("transgender"),
+    limits = c(0, 100),
     labels = scales::label_percent(scale = 1),
-    name = "Campus Score (%)"
+    name = "<b>Campus Score (%)</b>"
   ) +
   labs(
     title = "Target Institutions & Movement Advancement Project (MAP) State Policy Scores"
   ) +
- theme_void() +
+  theme_void() +
   theme(
     plot.title      = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 10)),
     legend.position = "right",
@@ -147,10 +295,47 @@ map_sf <- ggplot() +
     legend.text     = element_text(size = 9)
   )
 
-# Render interactive map: skip hover on County (Trace 1) and State (Trace 2) polygons
-ggplotly(map_sf, tooltip = "text", width = 950, height = 650) %>%
-  style(hoverinfo = "skip", traces = c(1, 2)) %>%
+# Convert to plotly
+p_interactive <- ggplotly(map_sf, tooltip = "text", width = 950, height = 650)
+
+# Identify ONLY polygon traces (states/counties) and the solid black marker outline to skip
+skip_traces <- which(vapply(p_interactive$x$data, function(tr) {
+  is_polygon <- identical(tr$fill, "toself")
+  is_black_outline <- !is.null(tr$marker$color) &&
+    length(tr$marker$color) == 1 &&
+    tr$marker$color %in% c("rgba(0,0,0,1)", "black", "#000000")
+  is_polygon || is_black_outline
+}, logical(1)))
+
+# Move ONLY the existing Campus Score (%) colorbar up ~1cm
+for (i in seq_along(p_interactive$x$data)) {
+  if (!is.null(p_interactive$x$data[[i]]$marker$colorbar)) {
+    p_interactive$x$data[[i]]$marker$colorbar$x <- 0.9 # adjust this to move the Campus Score (%) Legend along X axis (from left)
+    p_interactive$x$data[[i]]$marker$colorbar$y <- 0.91 # adjust this to move the Campus Score (%) Legend along Y axis (from bottom)
+    p_interactive$x$data[[i]]$marker$colorbar$xanchor <- "left"
+    p_interactive$x$data[[i]]$marker$colorbar$yanchor <- "top"
+    p_interactive$x$data[[i]]$marker$colorbar$len <- 0.45
+  }
+}
+
+p_interactive %>%
+  style(hoverinfo = "skip", traces = skip_traces) %>%
   layout(
+    title = list(
+      text = "<b>Target Institutions & Movement Advancement Project (MAP) State Policy Scores</b>",
+      x = 0.5,
+      xanchor = "center",
+      font = list(size = 14)
+    ),
+    margin = list(t = 55, l = 20, r = 40, b = 20),
+# Update this to reposition the MAP GI Score legend
+    legend = list(
+      title = list(text = "<b>MAP State Gender Identity Policy Score</b>"),
+      x = 0.57, # from left
+      y = 0.90, # from bottom
+      xanchor = "left",
+      yanchor = "top"
+    ),
     hoverlabel = list(
       bgcolor = "white",
       bordercolor = "black",
