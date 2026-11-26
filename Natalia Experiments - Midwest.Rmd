@@ -108,7 +108,10 @@ options(tigris_use_cache = TRUE)
 
 ```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
 # Load institution dataset (scales automatically to larger CSV files)
-schools <- read_csv("Filtered School Data - Sheet1.csv") %>%
+#filename <- "Filtered School Data - Sheet1.csv"
+filename <- "Filtered School Data - Dummy Data.csv"
+
+schools <- read_csv(filename) %>%
   mutate(
     nudge_x        = replace_na(nudge_x, 0),
     nudge_y        = replace_na(nudge_y, 0),
@@ -136,11 +139,11 @@ schools %>%
 
 # MAP Gender Identity Policy Score tier levels matching the MAP classification chart
 map_gi_levels <- c(
-  "High Gender Identity Policy Score",
-  "Medium Gender Identity Policy Score",
-  "Fair Gender Identity Policy Score",
-  "Low Gender Identity Policy Score",
-  "Negative Gender Identity Policy Score"
+  "High Policy Score",
+  "Medium Policy Score",
+  "Fair Policy Score",
+  "Low Policy Score",
+  "Negative Policy Score"
 )
 
 # Fallback State MAP GI Scores for regional context states not present in the CSV
@@ -161,11 +164,11 @@ state_scores <- schools %>%
   mutate(
     map_gi_tier = factor(
       case_when(
-        `State MAP GI Score` >= 20 ~ "High Gender Identity Policy Score",
-        `State MAP GI Score` >= 13 ~ "Medium Gender Identity Policy Score",
-        `State MAP GI Score` >= 7  ~ "Fair Gender Identity Policy Score",
-        `State MAP GI Score` >= 0  ~ "Low Gender Identity Policy Score",
-        TRUE                       ~ "Negative Gender Identity Policy Score"
+        `State MAP GI Score` >= 20 ~ "High Policy Score",
+        `State MAP GI Score` >= 13 ~ "Medium Policy Score",
+        `State MAP GI Score` >= 7  ~ "Fair Policy Score",
+        `State MAP GI Score` >= 0  ~ "Low Policy Score",
+        TRUE                       ~ "Negative Policy Score"
       ),
       levels = map_gi_levels
     )
@@ -213,11 +216,11 @@ map_sf <- ggplot() +
   ) +
   scale_fill_manual(
     values = c(
-      "High Gender Identity Policy Score"     = "#8E9372", # Faded Olive (IL)
-      "Medium Gender Identity Policy Score"   = "#CBE2B5", # Light Sage Green (MI)
-      "Fair Gender Identity Policy Score"     = "#FCE19C", # Soft Cream/Yellow (PA)
-      "Low Gender Identity Policy Score"      = "#F39C4F", # Warm Amber/Orange (WI)
-      "Negative Gender Identity Policy Score" = "#E07A70"  # Soft Coral-Red (OH, IN — higher contrast for black text)
+      "High Policy Score"     = "#8E9372", # Faded Olive (IL)
+      "Medium Policy Score"   = "#CBE2B5", # Light Sage Green (MI)
+      "Fair Policy Score"     = "#FCE19C", # Soft Cream/Yellow (PA)
+      "Low Policy Score"      = "#F39C4F", # Warm Amber/Orange (WI)
+      "Negative Policy Score" = "#E07A70"  # Soft Coral-Red (OH, IN — higher contrast for black text)
     ),
     na.value = "grey90",
     drop = FALSE,
@@ -310,7 +313,7 @@ skip_traces <- which(vapply(p_interactive$x$data, function(tr) {
 # Move ONLY the existing Campus Score (%) colorbar up ~1cm
 for (i in seq_along(p_interactive$x$data)) {
   if (!is.null(p_interactive$x$data[[i]]$marker$colorbar)) {
-    p_interactive$x$data[[i]]$marker$colorbar$x <- 0.9 # adjust this to move the Campus Score (%) Legend along X axis (from left)
+    p_interactive$x$data[[i]]$marker$colorbar$x <- 0.85 # adjust this to move the Campus Score (%) Legend along X axis (from left)
     p_interactive$x$data[[i]]$marker$colorbar$y <- 0.91 # adjust this to move the Campus Score (%) Legend along Y axis (from bottom)
     p_interactive$x$data[[i]]$marker$colorbar$xanchor <- "left"
     p_interactive$x$data[[i]]$marker$colorbar$yanchor <- "top"
@@ -321,6 +324,7 @@ for (i in seq_along(p_interactive$x$data)) {
 p_interactive %>%
   style(hoverinfo = "skip", traces = skip_traces) %>%
   layout(
+    xaxis = list(domain = c(0, 0.92)),
     title = list(
       text = "<b>Target Institutions & Movement Advancement Project (MAP) State Policy Scores</b>",
       x = 0.5,
@@ -331,7 +335,7 @@ p_interactive %>%
 # Update this to reposition the MAP GI Score legend
     legend = list(
       title = list(text = "<b>MAP State Gender Identity Policy Score</b>"),
-      x = 0.57, # from left
+      x = 0.55, # from left
       y = 0.90, # from bottom
       xanchor = "left",
       yanchor = "top"
