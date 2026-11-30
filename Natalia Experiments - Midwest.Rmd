@@ -108,10 +108,12 @@ options(tigris_use_cache = TRUE)
 
 ```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
 # Load institution dataset (scales automatically to larger CSV files)
-filename <- "Filtered School Data - Sheet1.csv"
-#filename <- "Filtered School Data - Dummy Data.csv"
+filename_realdata <- "Filtered School Data - Sheet1.csv"
+filename_dummy_national <- "Filtered School Data - Dummy Data.csv"
+filename_dummy_cities <- "Filtered School Data - Dummy Data - Cities.csv"
 
-schools <- read_csv(filename) %>%
+
+schools <- read_csv(filename_realdata) %>%
   mutate(
     nudge_x        = replace_na(nudge_x, 0),
     nudge_y        = replace_na(nudge_y, 0),
@@ -345,6 +347,219 @@ p_interactive %>%
       font = list(size = 12, color = "black")
     )
   )
+```
+
+```{r city_map, message=FALSE, warning=FALSE, echo=FALSE}
+# Geometry normalization helpers so ggplotly() handles cropped sf collections cleanly
+clean_lines <- function(sf_obj) {
+  sf_obj %>%
+    filter(!st_is_empty(.)) %>%
+    st_collection_extract("LINESTRING") %>%
+    st_cast("MULTILINESTRING")
+}
+
+clean_polys <- function(sf_obj) {
+  sf_obj %>%
+    filter(!st_is_empty(.)) %>%
+    st_collection_extract("POLYGON") %>%
+    st_cast("MULTIPOLYGON")
+}
+
+# Reusable function: 2-pass 3-mile bounding box + dynamic multi-county road/water fetch
+build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 650) {
+  # Pass 1: Identify core institutions explicitly listed in target_city
+  core_schools <- schools %>%
+    filter(str_to_lower(trimws(city)) == str_to_lower(trimws(target_city)))
+
+  if (nrow(core_schools) == 0) {
+    stop(paste("No schools found in dataset for city:", target_city))
+  }
+
+  # Convert buffer_miles to latitude/longitude degrees at the city's midpoint latitude
+  mid_lat     <- mean(core_schools$Latitude, na.rm = TRUE)
+  buf_lat_deg <- buffer_miles / 69.0
+  buf_lon_deg <- buffer_miles / (69.0 * cos(mid_lat * pi / 180))
+
+  city_bbox <- st_bbox(
+    c(
+      xmin = min(core_schools$Longitude, na.rm = TRUE) - buf_lon_deg,
+      ymin = min(core_schools$Latitude,  na.rm = TRUE) - buf_lat_deg,
+      xmax = max(core_schools$Longitude, na.rm = TRUE) + buf_lon_deg,
+      ymax = max(core_schools$Latitude,  na.rm = TRUE) + buf_lat_deg
+    ),
+    crs = 4269 # Matches tigris NAD83 coordinate reference system
+  )
+
+  # Pass 2: Capture all schools (including inner-ring suburbs) inside the expanded box
+  metro_schools <- schools %>%
+    filter(
+      Longitude >= city_bbox["xmin"],
+      Longitude <= city_bbox["xmax"],
+      Latitude  >= city_bbox["ymin"],
+      Latitude  <= city_bbox["ymax"]
+    ) %>%
+    arrange(desc(campus_pct_num))
+
+  # Identify all counties intersecting the expanded bounding box (works across county/state lines)
+  touched_counties <- region_counties_sf %>%
+    filter(lengths(st_intersects(., st_as_sfc(city_bbox))) > 0)
+
+  county_pairs <- touched_counties %>%
+    st_drop_geometry() %>%
+    distinct(STATEFP, COUNTYFP)
+
+  # Fetch and crop land, water, and roads across every touched county
+  metro_land <- touched_counties %>%
+    st_crop(city_bbox) %>%
+    clean_polys()
+
+  metro_water <- map2_dfr(county_pairs$STATEFP, county_pairs$COUNTYFP, function(st_fp, co_fp) {
+    area_water(state = st_fp, county = co_fp, year = 2024)
+  }) %>%
+    st_crop(city_bbox) %>%
+    clean_polys()
+
+  metro_roads <- map2_dfr(county_pairs$STATEFP, county_pairs$COUNTYFP, function(st_fp, co_fp) {
+    roads(state = st_fp, county = co_fp, year = 2024) %>%
+      filter(MTFCC %in% c("S1100", "S1200", "S1400"))
+  }) %>%
+    st_crop(city_bbox) %>%
+    clean_lines()
+
+  # Optional: Support city-specific CSV nudges (city_nudge_x / city_nudge_y) if present, else fall back to nudge_x / nudge_y
+  if (all(c("city_nudge_x", "city_nudge_y") %in% names(metro_schools))) {
+    metro_schools <- metro_schools %>%
+      mutate(
+        c_shift_x = coalesce(city_nudge_x, shift_x_px),
+        c_shift_y = coalesce(city_nudge_y, shift_y_px),
+        c_xanchor = case_when(
+          c_shift_x > 0 ~ "left",
+          c_shift_x < 0 ~ "right",
+          TRUE          ~ "center"
+        )
+      )
+  } else {
+    metro_schools <- metro_schools %>%
+      mutate(
+        c_shift_x = shift_x_px,
+        c_shift_y = shift_y_px,
+        c_xanchor = xanchor_val
+      )
+  }
+
+  # Build the ggplot2 city map
+  map_city_gg <- ggplot() +
+    geom_sf(data = metro_land,  fill = "#F8FAFC", color = NA) +
+    geom_sf(data = metro_water, fill = "#DCEEFB", color = NA) +
+    geom_sf(
+      data = filter(metro_roads, MTFCC == "S1400"), # Local city streets
+      color = "#E2E8F0", linewidth = 0.2
+    ) +
+    geom_sf(
+      data = filter(metro_roads, MTFCC %in% c("S1100", "S1200")), # Interstates & major arterials
+      color = "#94A3B8", linewidth = 0.45
+    ) +
+    geom_point(
+      data = metro_schools,
+      aes(x = Longitude, y = Latitude),
+      shape = 18, color = "black", size = 3.0
+    ) +
+    geom_point(
+      data = metro_schools,
+      aes(x = Longitude, y = Latitude, color = campus_pct_num, text = hover_text),
+      shape = 18, size = 2.3
+    ) +
+    scale_color_gradientn(
+      colours = c(
+        "#FFADAD",
+        "#FFD6A5",
+        "#FDFFB6",
+        "#CAFFBF",
+        "#A0C4FF",
+        "#BDB2FF"
+      ),
+      limits = c(0, 100),
+      labels = scales::label_percent(scale = 1),
+      name = "<b>Campus Score (%)</b>"
+    ) +
+    coord_sf(
+      xlim   = c(city_bbox["xmin"], city_bbox["xmax"]),
+      ylim   = c(city_bbox["ymin"], city_bbox["ymax"]),
+      expand = FALSE
+    ) +
+    labs(title = paste0(target_city, " Metro Area Institutions (3-Mile Radius)")) +
+    theme_void() +
+    theme(
+      plot.title      = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 10)),
+      plot.margin     = margin(0, 0, 0, 0),
+      legend.position = "right",
+      legend.title    = element_text(face = "bold", size = 10),
+      legend.text     = element_text(size = 9)
+    )
+
+  # Convert to Plotly and attach zoom-invariant pixel annotations
+  p_city <- ggplotly(map_city_gg, tooltip = "text", width = width, height = height)
+
+  skip_city_traces <- which(vapply(p_city$x$data, function(tr) {
+    is_polygon <- identical(tr$fill, "toself")
+    is_line    <- identical(tr$mode, "lines")
+    is_black_outline <- !is.null(tr$marker$color) &&
+      length(tr$marker$color) == 1 &&
+      tr$marker$color %in% c("rgba(0,0,0,1)", "black", "#000000")
+    is_polygon || is_line || is_black_outline
+  }, logical(1)))
+
+  city_annotations <- lapply(seq_len(nrow(metro_schools)), function(i) {
+    list(
+      x         = metro_schools$Longitude[i],
+      y         = metro_schools$Latitude[i],
+      text      = paste0("<b>", metro_schools$`School Name Short`[i], "</b>"),
+      xshift    = metro_schools$c_shift_x[i],
+      yshift    = metro_schools$c_shift_y[i],
+      xanchor   = metro_schools$c_xanchor[i],
+      yanchor   = "middle",
+      showarrow = FALSE,
+      font      = list(size = 11, color = "#1E2229")
+    )
+  })
+
+  p_city$x$layout$annotations <- c(
+    p_city$x$layout$annotations,
+    city_annotations
+  )
+
+  p_city %>%
+    style(hoverinfo = "skip", traces = skip_city_traces) %>%
+    layout(
+      title = list(
+        text    = paste0("<b>", target_city, " Metro Area Institutions (3-Mile Radius)</b>"),
+        x       = 0.5,
+        xanchor = "center",
+        font    = list(size = 14, color = "#1E2229")
+      ),
+      margin = list(t = 55, b = 20, l = 20, r = 30),
+      hoverlabel = list(
+        bgcolor     = "white",
+        bordercolor = "#1E2229",
+        font        = list(size = 12, color = "#1E2229")
+      )
+    ) %>%
+    config(responsive = TRUE)
+}
+
+# Render Chicago metro map (add additional calls like build_city_map("Milwaukee") below as needed)
+build_city_map("Chicago", buffer_miles = 5)
+```
+```{r cleveland_map, warning=FALSE, message=FALSE, echo=FALSE}
+build_city_map("Cleveland", buffer_miles = 5)
+```
+
+```{r milwaukee_map, warning=FALSE, message=FALSE, echo=FALSE}
+build_city_map("Milwaukee", buffer_miles = 5)
+```
+
+```{r cincinnati_map, warning=FALSE, message=FALSE, echo=FALSE}
+build_city_map("Cincinnati", buffer_miles = 5)
 ```
 
 ```{r dumbbell, warning=FALSE, message=FALSE, echo=FALSE}
