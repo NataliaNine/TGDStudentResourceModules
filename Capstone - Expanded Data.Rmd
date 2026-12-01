@@ -598,7 +598,7 @@ build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 
 ### Chicago Metro Area {#chicago-map}
 
 ```{r city_map, message=FALSE, warning=FALSE, echo=FALSE}
-build_city_map("Chicago", buffer_miles = 5)
+build_city_map("Chicago", buffer_miles = 3)
 
 ```
 ```{r cleveland_map, warning=FALSE, message=FALSE, echo=FALSE}
