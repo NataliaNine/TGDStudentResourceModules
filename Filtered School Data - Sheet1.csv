@@ -1,4 +1,4 @@
-unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,state,control,University Main URL,common_app,Direct App Allowed,State MAP SO Score,State MAP GI Score,Admissions Score,Admissions Percentage,Campus Score,Campus Percentage
+unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,state,control,University Main URL,common_app,Direct App Allowed,State MAP SO Score,State MAP GI Score,Admissions,Admissions Pct,Campus,Campus Pct
 171100,Michigan State University,MSU,42.725000,-84.480000,0,-20,East Lansing,Michigan,public,https://msu.edu,Yes,Yes,12.25,15.25,7,77.80%,3.5,70.00%
 214777,Pennsylvania State University-Main Campus,Penn State,40.798330,-77.860000,0,-20,University Park,Pennsylvania,public,https://www.psu.edu,Yes,Yes,6,9.75,5,55.60%,4,80.00%
 145600,University of Illinois Chicago,UIC,41.871670,-87.649170,0,-20,Chicago,Illinois,public,https://www.uic.edu,Yes,No,20,22.5,,,4.5,90.00%

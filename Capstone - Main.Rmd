@@ -109,12 +109,11 @@ options(tigris_use_cache = TRUE)
 ```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
 use_real_data <- FALSE
 region_map_title <- "<b>Target Institutions, TGD Inclusion and Support Indicators, and MAP State Policy Scores</b>"
-common_app_score <- 5.5
-app_max_score <- 8.0
-common_app_pct <- sprintf("%.2f%%", (common_app_score / app_max_score) * 100)
-pastel_rainbow_colors = c("#FFADAD","#FFD6A5","#FDFFB6","#CAFFBF","#A0C4FF","#BDB2FF")
+pastel_rainbow_colors <- c("#FFADAD", "#FFD6A5", "#FDFFB6", "#CAFFBF", "#A0C4FF", "#BDB2FF")
+color_control_field <- "Identity Pct"
 
-filename_realdata <- "Filtered School Data - Sheet1.csv"
+filename_realdata_2cat <- "Filtered School Data - 2 Category.csv"
+filename_realdata <- "Filtered School Data - 4 Category.csv"
 filename_dummy_national <- "Filtered School Data - Dummy Data.csv"
 filename_dummy_cities <- "Filtered School Data - Dummy Data - Cities.csv"
 
@@ -128,25 +127,110 @@ get_city_schools <- function(target_city, target_state, data = schools_cities) {
     pull(`School Name`)
 }
 
-# 2. Load cities dataset first so schools_cities exists when load_school_data() builds 000000 tooltips
+# 2. Extract MAX_SCORES row into a standalone object holding each category's maximum score
+extract_max_scores <- function(filepath) {
+  raw_df <- read_csv(filepath, show_col_types = FALSE)
+
+  max_row <- raw_df %>%
+    filter(trimws(`School Name`) == "MAX_SCORES") %>%
+    slice_head(n = 1)
+
+  if (nrow(max_row) == 0) {
+    stop(paste("MAX_SCORES row not found in:", filepath))
+  }
+
+  list(
+    admissions             = as.numeric(max_row$Admissions),
+    identity               = as.numeric(max_row$Identity),
+    resources              = as.numeric(max_row$Resources),
+    housing_and_facilities = as.numeric(max_row$`Housing and Facilities`),
+    campus                 = as.numeric(max_row$Campus),
+    row                    = max_row
+  )
+}
+
+# 3. Extract Common App baseline row (falls back to hardcoded values if absent in dummy files)
+extract_common_app <- function(filepath, max_scores_obj) {
+  raw_df <- read_csv(filepath, show_col_types = FALSE)
+
+  ca_row <- raw_df %>%
+    filter(str_to_lower(trimws(`School Name`)) == "common app") %>%
+    slice_head(n = 1)
+
+  if (nrow(ca_row) > 0) {
+    score_val <- as.numeric(ca_row$Admissions)
+    pct_val   <- as.character(ca_row$`Admissions Pct`)
+    if (length(pct_val) == 0 || is.na(pct_val) || trimws(pct_val) == "") {
+      pct_val <- sprintf("%.2f%%", (score_val / max_scores_obj$admissions) * 100)
+    }
+    list(score = score_val, pct = pct_val)
+  } else {
+    list(
+      score = 5.5,
+      pct   = sprintf("%.2f%%", (5.5 / max_scores_obj$admissions) * 100)
+    )
+  }
+}
+
+# 4. Load institution rows only (excluding MAX_SCORES and Common App)
 load_school_data <- function(filepath) {
-  read_csv(filepath, show_col_types = FALSE) %>%
+  raw_df <- read_csv(filepath, show_col_types = FALSE)
+  color_control_field <- if ("Campus Pct" %in% names(raw_df)) "Campus Pct" else "Identity Pct"
+
+  raw_df %>%
+    filter(
+      !is.na(`School Name`),
+      !(trimws(`School Name`) %in% c("MAX_SCORES", "Common App"))
+    ) %>%
     mutate(
       unitid_clean     = str_pad(trimws(as.character(unitid)), width = 6, pad = "0"),
       nudge_x          = replace_na(nudge_x, 0),
       nudge_y          = replace_na(nudge_y, 0),
-      campus_pct_num   = parse_number(as.character(`Campus Percentage`)),
+      campus_pct_num = if ("Campus Pct" %in% names(.)) {
+        coalesce(
+          parse_number(as.character(`Campus Pct`)),
+          parse_number(as.character(`Identity Pct`))
+        )
+      } else {
+        parse_number(as.character(`Identity Pct`))
+      },
       uses_common_app  = str_to_lower(trimws(common_app)) == "yes",
-      allows_direct    = str_to_lower(trimws(`Direct App Allowed`)) == "yes" & !is.na(`Admissions Score`),
+      allows_direct    = str_to_lower(trimws(`Direct App Allowed`)) == "yes" & !is.na(Admissions),
       common_app_line  = if_else(
         uses_common_app,
-        paste0("Common App Score (PCT): ", sprintf("%.2f", common_app_score), " (", common_app_pct, ")<br>"),
+        paste0("Common App Score (%): ", sprintf("%.2f", common_app_score), " (", common_app_pct, ")<br>"),
         ""
       ),
       direct_app_line  = if_else(
         allows_direct,
-        paste0("Direct Admissions Score (PCT): ", sprintf("%.2f", `Admissions Score`), " (", `Admissions Percentage`, ")<br>"),
+        paste0("Direct Admissions Score (%): ", sprintf("%.2f", Admissions), " (", `Admissions Pct`, ")<br>"),
         ""
+      ),
+      resources_line = if ("Resources" %in% names(.)) {
+        if_else(
+          !is.na(Resources),
+          paste0("Resources Score (%): ", sprintf("%.2f", as.numeric(Resources)), " (", `Resources Pct`, ")<br>"),
+          ""
+        )
+      } else "",
+      housing_and_fac_line = if ("Housing and Facilities" %in% names(.)) {
+        if_else(
+          !is.na(`Housing and Facilities`),
+          paste0("Housing and Facilities Score (%): ", sprintf("%.2f", as.numeric(`Housing and Facilities`)), " (", `Housing and Facilities Pct`, ")<br>"),
+          ""
+        )
+      } else "",
+      campus_line = if ("Campus" %in% names(.)) {
+        if_else(
+          !is.na(Campus),
+          paste0("Overall Campus Score (%): ", sprintf("%.2f", as.numeric(Campus)), " (", `Campus Pct`, ")<br>"),
+          ""
+        )
+      } else "",
+      plot_score_num = if_else(
+        unitid_clean == "000000",
+        NA_real_,
+        parse_number(as.character(.data[[color_control_field]]))
       ),
       shift_x_px       = nudge_x,
       shift_y_px       = nudge_y,
@@ -158,7 +242,7 @@ load_school_data <- function(filepath) {
     ) %>%
     rowwise() %>%
     mutate(
-      hover_text = if (unitid_clean == "000000") {
+      hover_text = if (unitid_clean == "000000") { # City Info Indicator
         city_list <- get_city_schools(city, state)
         list_html <- if (length(city_list) > 0) {
           paste0("<br>", paste0("• ", city_list, collapse = "<br>"))
@@ -178,7 +262,10 @@ load_school_data <- function(filepath) {
           common_app_line,
           "Direct App Allowed: ", `Direct App Allowed`, "<br>",
           direct_app_line,
-          "Campus Score (PCT): ", sprintf("%.2f", `Campus Score`), " (", `Campus Percentage`, ")<br>",
+          "Identity Score (%): ", sprintf("%.2f", Identity), " (", `Identity Pct`, ")<br>",
+          resources_line,
+          housing_and_fac_line,
+          campus_line,
           "State MAP GI Score: ", sprintf("%.2f", `State MAP GI Score`), "<br>",
           "State MAP SO Score: ", sprintf("%.2f", `State MAP SO Score`)
         )
@@ -186,25 +273,26 @@ load_school_data <- function(filepath) {
     ) %>%
     ungroup()
 }
+# Extract max_scores & Common App baseline from the active primary dataset
+active_filepath  <- if (use_real_data) filename_realdata else filename_dummy_national
+max_scores       <- extract_max_scores(active_filepath)
+common_app_info  <- extract_common_app(active_filepath, max_scores)
+common_app_score <- common_app_info$score
+common_app_pct   <- common_app_info$pct
 
-# Load institution dataset (scales automatically to larger CSV files)
+# Load institution datasets (MAX_SCORES and Common App rows excluded)
 if (use_real_data) {
-  schools <- load_school_data(filename_realdata)
+  schools        <- load_school_data(filename_realdata)
   schools_cities <- schools
 } else {
-  schools_cities   <- load_school_data(filename_dummy_cities)
-  schools <- load_school_data(filename_dummy_national)
+  schools_cities <- load_school_data(filename_dummy_cities)
+  schools        <- load_school_data(filename_dummy_national)
 }
 
 # Output verification table to the R console
 schools %>%
   select(`School Name Short`, shift_x_px, shift_y_px, xanchor_val) %>%
   print(n = Inf)
-
-# Output verification table to the R console
-#schools_cities %>%
-#  select(`School Name Short`, shift_x_px, shift_y_px, xanchor_val) %>%
-#  print(n = Inf)
 
 # MAP Gender Identity Policy Score tier levels matching the MAP classification chart
 map_gi_levels <- c(
@@ -252,9 +340,6 @@ region_counties_sf <- counties(state = target_states, cb = TRUE, resolution = "2
 state_borders_sf <- states(cb = TRUE, resolution = "20m", year = 2024) %>%
   filter(NAME %in% target_states) %>%
   left_join(state_scores, by = c("NAME" = "state"))
-
-
-
 ```
 
 ```{r map, warning=FALSE, message=FALSE, echo=FALSE}
@@ -316,7 +401,7 @@ map_sf <- ggplot() +
     aes(
       x = Longitude,
       y = Latitude,
-      color = campus_pct_num,
+      color = plot_score_num,
       text = hover_text
     ),
     shape = 18,
@@ -325,6 +410,7 @@ map_sf <- ggplot() +
   scale_color_gradientn(
     colours = pastel_rainbow_colors,
     limits = c(0, 100),
+    na.value = "white",
     labels = scales::label_percent(scale = 1),
     name = "<b>Identity Management<br>Score (%)</b>"
   ) +
@@ -529,6 +615,7 @@ build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 
     scale_color_gradientn(
       colours = pastel_rainbow_colors,
       limits = c(0, 100),
+      na.value = "white",
       labels = scales::label_percent(scale = 1),
       name = "<b>Identity Management<br>Score (%)</b>"
     ) +
@@ -641,148 +728,4 @@ if (!use_real_data) {
   cat("\n\n### Cincinnati Metro Area {#cincinnati_map}\n\n")
   build_city_map("Cincinnati", buffer_miles = 3, height=500)
 }
-```
-
-```{r dumbbell, warning=FALSE, message=FALSE, echo=FALSE, include=FALSE}
-# Prepare 8-school comparison dataset (handles NA Admissions cleanly)
-dumbbell_df <- schools %>%
-  mutate(
-    admissions_pct_num = parse_number(as.character(`Admissions Percentage`)),
-    school_ordered     = fct_reorder(`School Name Short`, campus_pct_num),
-    gap_pct            = campus_pct_num - admissions_pct_num,
-    gap_label          = case_when(
-      is.na(gap_pct) ~ "Admissions N/A",
-      gap_pct > 0    ~ paste0("+", sprintf("%.1f", gap_pct), "% Campus vs. Admissions"),
-      gap_pct < 0    ~ paste0(sprintf("%.1f", gap_pct), "% Campus vs. Admissions"),
-      TRUE           ~ "0.0% Gap (Aligned)"
-    ),
-    seg_hover = paste0(
-      "<b>", `School Name`, "</b><br>",
-      "Direct App Allowed: ", `Direct App Allowed`, "<br>",
-      "Admissions: ", ifelse(is.na(admissions_pct_num), "N/A", paste0(sprintf("%.1f", admissions_pct_num), "%")), "<br>",
-      "Campus: ", sprintf("%.1f", campus_pct_num), "%<br>",
-      "Alignment: ", gap_label
-    )
-  )
-
-# Reshape to long format for clean two-color legend & marker hover
-dumbbell_long <- dumbbell_df %>%
-  select(
-    school_ordered, `School Name`, `Direct App Allowed`,
-    Admissions = admissions_pct_num,
-    Campus     = campus_pct_num
-  ) %>%
-  pivot_longer(
-    cols      = c(Admissions, Campus),
-    names_to  = "Metric",
-    values_to = "Percentage"
-  ) %>%
-  filter(!is.na(Percentage)) %>%
-  mutate(
-    Metric = factor(Metric, levels = c("Admissions", "Campus")),
-    pt_hover = paste0(
-      "<b>", `School Name`, "</b><br>",
-      Metric, " Score: <b>", sprintf("%.1f", Percentage), "%</b><br>",
-      "Direct App Allowed: ", `Direct App Allowed`
-    )
-  )
-
-# Build the ggplot2 dumbbell chart
-p_dumbbell <- ggplot() +
-  # Connecting segment between Admissions % and Campus % (only where both exist)
-  geom_segment(
-    data = filter(dumbbell_df, !is.na(admissions_pct_num)),
-    aes(
-      x    = admissions_pct_num,
-      xend = campus_pct_num,
-      y    = school_ordered,
-      yend = school_ordered,
-      text = seg_hover
-    ),
-    color     = "#CBD5E1",
-    linewidth = 2.4
-  ) +
-  # Dark outline behind dots for crisp contrast against white background
-  geom_point(
-    data = dumbbell_long,
-    aes(x = Percentage, y = school_ordered),
-    color = "#1E2229",
-    size  = 4.6
-  ) +
-  # Colored dots for Admissions vs. Campus
-  geom_point(
-    data = dumbbell_long,
-    aes(
-      x     = Percentage,
-      y     = school_ordered,
-      color = Metric,
-      text  = pt_hover
-    ),
-    size = 3.5
-  ) +
-  scale_color_manual(
-    values = c(
-      "Admissions" = "#5BCEFA", # Trans Flag Sky Blue
-      "Campus"     = "#F5A9B8"  # Trans Flag Soft Pink
-    ),
-    name = "Score Category"
-  ) +
-  scale_x_continuous(
-    limits = c(0, 105),
-    breaks = seq(0, 100, by = 20),
-    labels = scales::label_percent(scale = 1),
-    expand = c(0.02, 0)
-  ) +
-  labs(
-    title = "Institutional Alignment: Admissions Interface vs. Campus Support Scores",
-    x     = "Policy & Support Score (%)",
-    y     = NULL
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(
-    plot.title         = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 12)),
-    panel.grid.major.y = element_line(color = "#F1F5F9", linewidth = 0.8),
-    panel.grid.major.x = element_line(color = "#E2E8F0", linetype = "dashed"),
-    panel.grid.minor   = element_blank(),
-    axis.text.y        = element_text(face = "bold", size = 10.5, color = "#1E2229"),
-    axis.text.x        = element_text(size = 9.5, color = "#4A5568"),
-    axis.title.x       = element_text(face = "bold", size = 10, color = "#2D3748", margin = margin(t = 8)),
-    legend.position    = "top"
-  )
-
-# Convert to interactive Plotly widget
-p_dumbbell_interactive <- ggplotly(p_dumbbell, tooltip = "text", width = 950, height = 420)
-
-# Skip hover on the dark backing dots (single-color trace) so only colored dots & bars trigger tooltips
-skip_db <- which(vapply(p_dumbbell_interactive$x$data, function(tr) {
-  !is.null(tr$marker$color) &&
-    length(tr$marker$color) == 1 &&
-    tr$marker$color %in% c("rgba(30,34,41,1)", "#1E2229")
-}, logical(1)))
-
-p_dumbbell_interactive %>%
-  style(hoverinfo = "skip", traces = skip_db) %>%
-  layout(
-    title = list(
-      text    = "<b>Institutional Alignment: Admissions Interface vs. Campus Support Scores</b>",
-      x       = 0.5,
-      xanchor = "center",
-      font    = list(size = 14, color = "#1E2229")
-    ),
-    margin = list(t = 75, l = 140, r = 40, b = 50),
-    legend = list(
-      orientation = "h",
-      x           = 0.5,
-      y           = 1.08,
-      xanchor     = "center",
-      yanchor     = "bottom",
-      title       = list(text = "")
-    ),
-    hoverlabel = list(
-      bgcolor     = "white",
-      bordercolor = "#1E2229",
-      font        = list(size = 12, color = "#1E2229")
-    )
-  )
-
 ```

@@ -1,4 +1,4 @@
-unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,state,control,University Main URL,common_app,Direct App Allowed,State MAP SO Score,State MAP GI Score,Admissions Score,Admissions Percentage,Identity,Identity Pct
+unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,state,control,University Main URL,common_app,Direct App Allowed,State MAP SO Score,State MAP GI Score,Admissions,Admissions Pct,Identity,Identity Pct
 ,MAX_SCORES,MAX,,,,,,,,,,,,,8,100.00%,5,100.00%
 ,Common App,Common,,,,,,,,,,,,,5.5,68.75%,,
 171100,Michigan State University,MSU,42.725,-84.48,0,-20,East Lansing,Michigan,public,https://msu.edu,Yes,Yes,12.25,15.25,6,75.00%,3.5,70.00%
