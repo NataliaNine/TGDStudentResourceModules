@@ -107,6 +107,7 @@ options(tigris_use_cache = TRUE)
 ```
 
 ```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
+use_real_data <- TRUE
 common_app_score <- 5.5
 app_max_score <- 8.0
 common_app_pct <- sprintf("%.2f%%", (common_app_score / app_max_score) * 100)
@@ -185,10 +186,14 @@ filename_realdata <- "Filtered School Data - Sheet1.csv"
 filename_dummy_national <- "Filtered School Data - Dummy Data.csv"
 filename_dummy_cities <- "Filtered School Data - Dummy Data - Cities.csv"
 
+if (use_real_data) {
+  schools <- load_school_data(filename_realdata)
+  schools_cities <- schools
+} else {
+  schools_cities   <- load_school_data(filename_dummy_cities)
+  schools <- load_school_data(filename_dummy_national)
+}
 
-
-schools_cities   <- load_school_data(filename_dummy_cities)
-schools <- load_school_data(filename_dummy_national)
 
 
 
@@ -621,23 +626,33 @@ build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 
 
 ### Chicago Metro Area {#chicago-map}
 ```{r chicago_map, message=FALSE, warning=FALSE, echo=FALSE}
-
-#build_city_map("Chicago", buffer_miles = 3)
+if (!use_real_data) {
+  build_city_map("Chicago", buffer_miles = 3)
+}
 
 ```
 
 ### Cleveland Metro Area {#chicago-map}
 
 ```{r cleveland_map, warning=FALSE, message=FALSE, echo=FALSE}
-#build_city_map("Cleveland", buffer_miles = 4, height = 400)
+# Cleveland map only for demo data
+if (!use_real_data) {
+  build_city_map("Cleveland", buffer_miles = 4, height = 400)
+}
 ```
 
 ```{r milwaukee_map, warning=FALSE, message=FALSE, echo=FALSE}
-#build_city_map("Milwaukee", buffer_miles = 3, height=500)
+# Milwaukee map only for demo data
+if (!use_real_data) {
+  build_city_map("Milwaukee", buffer_miles = 3, height=500)
+}
 ```
 
 ```{r cincinnati_map, warning=FALSE, message=FALSE, echo=FALSE}
-build_city_map("Cincinnati", buffer_miles = 3)
+# Cincinnati map only for demo data
+if (!use_real_data) {
+  build_city_map("Cincinnati", buffer_miles = 3)
+}
 ```
 
 ```{r dumbbell, warning=FALSE, message=FALSE, echo=FALSE, include=FALSE}

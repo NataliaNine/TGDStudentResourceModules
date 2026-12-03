@@ -1,58 +1,60 @@
-unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,state,Control,University Main URL,common_app,Direct App Allowed,State MAP SO Score,State MAP GI Score,Admissions Score,Admissions Percentage,Campus Score,Campus Percentage
-171100,Michigan State University,MSU,42.725000,-84.480000,0,-20,East Lansing,Michigan,public,https://msu.edu,Yes,Yes,12.25,15.25,7,77.80%,3.5,70.00%
-214777,Pennsylvania State University-Main Campus,Penn State,40.798330,-77.860000,0,-20,University Park,Pennsylvania,public,https://www.psu.edu,Yes,Yes,6,9.75,5,55.60%,4,80.00%
-145600,University of Illinois Chicago,UIC,41.871670,-87.649170,0,-15,Chicago,Illinois,public,https://www.uic.edu,Yes,No,20,22.5,,,4.5,90.00%
-145637,University of Illinois Urbana-Champaign,UIUC,40.110560,-88.228330,0,-20,Champaign,Illinois,public,https://illinois.edu,Yes,No,20,22.5,,,4.5,90.00%
-170976,University of Michigan-Ann Arbor,UM,42.276944,-83.738056,0,-20,Ann Arbor,Michigan,public,https://umich.edu,Yes,No,12.25,15.25,,,4.5,90.00%
-215293,University of Pittsburgh-Pittsburgh Campus,Pitt,40.444600,-79.953300,0,-20,Pittsburgh,Pennsylvania,public,https://www.pitt.edu,Yes,Yes,6,9.75,7,77.80%,5,100.00%
-240444,University of Wisconsin-Madison,UW-Madison,43.075300,-89.404200,0,-20,Madison,Wisconsin,public,https://www.wisc.edu,Yes,Yes,11.5,4.75,5.5,78.60%,5,100.00%
-240453,University of Wisconsin-Milwaukee,UW-Milwaukee,43.075000,-87.882900,0,20,Milwaukee,Wisconsin,public,https://uwm.edu,Yes,Yes,11.5,4.75,5.5,78.60%,4.5,90.00%
-216339,Temple University,Temple,39.981389,-75.154444,0,-20,Philadelphia,Pennsylvania,public,https://www.temple.edu,Yes,No,6,9.75,,,2.5,50.00%
-169716,University of Detroit Mercy,UDM,42.414167,-83.135833,0,20,Detroit,Michigan,private,https://www.udmercy.edu,Yes,Yes,12.25,15.25,6.5,72.22%,4,80.00%
-204796,Ohio State University-Main Campus,OSU,39.962260,-83.001640,0,-20,Columbus,Ohio,public,https://www.osu.edu,Yes,No,3.75,-5,7.5,83.33%,3.5,70.00%
-172699,Western Michigan University,WMU,42.283330,-85.613890,0,-20,Kalamazoo,Michigan,public,https://wmich.edu,Yes,No,12.25,15.25,6,66.67%,4,80.00%
-213543,Lehigh University,Lehigh,40.607500,-75.378056,0,20,Bethlehem,Pennsylvania,private,https://www.lehigh.edu,Yes,No,6,9.75,7.5,83.33%,4.5,90.00%
-145813,Illinois State University,ISU,40.510761,-88.993461,0,-20,Normal,Illinois,public,https://illinoisstate.edu,Yes,Yes,20,22.5,5.5,61.11%,3.5,70.00%
-240277,University of Wisconsin-Green Bay,UW-Green Bay,44.533000,-87.922800,0,-20,Green Bay,Wisconsin,public,https://www.uwgb.edu,No,Yes,11.5,4.75,6.5,72.22%,4,80.00%
-201885,University of Cincinnati-Main Campus,UC,39.131200,-84.516200,-5,0,Cincinnati,Ohio,public,https://www.uc.edu,Yes,No,3.75,-5,5,55.56%,4.5,90.00%
-201645,Case Western Reserve University,CWRU,41.505000,-81.608333,0,-15,Cleveland,Ohio,private,https://case.edu,Yes,No,3.75,-5,6.5,72.22%,4.5,90.00%
-243780,Purdue University-Main Campus,Purdue,40.423700,-86.921200,0,-20,West Lafayette,Indiana,public,https://www.purdue.edu,Yes,No,0.75,-8.5,6,66.67%,4,80.00%
-151351,Indiana University-Bloomington,IU Bloomington,39.172100,-86.520200,0,-20,Bloomington,Indiana,public,https://bloomington.iu.edu,Yes,Yes,0.75,-8.5,7,77.78%,4.5,90.00%
-204680,Ohio State University at Mansfield,OSU Mansfield,40.793600,-82.573600,0,-20,Mansfield,Ohio,public,https://osu.edu,No,Yes,3.75,-5,1.8,20.00%,0.5,10.00%
-144740,DePaul University,DePaul,41.924400,-87.654800,0,-15,Chicago,Illinois,private,https://www.depaul.edu,Yes,No,20,22.5,6.5,72.22%,4,80.00%
-146719,Loyola University Chicago,Loyola Chicago,42.000300,-87.658400,0,15,Chicago,Illinois,private,https://www.luc.edu,Yes,Yes,20,22.5,7,77.78%,4.5,90.00%
-144050,University of Chicago,UChicago,41.788600,-87.598700,0,-15,Chicago,Illinois,private,https://www.uchicago.edu,Yes,No,20,22.5,7.5,83.33%,5,100.00%
-145725,Illinois Institute of Technology,Illinois Tech,41.834900,-87.627000,0,-15,Chicago,Illinois,private,https://www.iit.edu,Yes,Yes,20,22.5,6,66.67%,4,80.00%
-147536,National Louis University,NLU,41.880500,-87.624700,15,0,Chicago,Illinois,private,https://nl.edu,Yes,Yes,20,22.5,4.5,50.00%,3,60.00%
-147776,Northeastern Illinois University,NEIU,41.980000,-87.718000,0,-15,Chicago,Illinois,public,https://www.neiu.edu,Yes,Yes,20,22.5,5.5,61.11%,3.5,70.00%
-144281,Columbia College Chicago,Columbia Chicago,41.874200,-87.624500,15,-2,Chicago,Illinois,private,https://www.colum.edu,Yes,Yes,20,22.5,6,66.67%,4.5,90.00%
-144166,City Colleges of Chicago-Malcolm X College,Malcolm X College,41.877700,-87.674600,-5,0,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,3.5,38.89%,2.5,50.00%
-144218,City Colleges of Chicago-Wilbur Wright College,Wilbur Wright College,41.959300,-87.786700,0,-20,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,4,44.44%,3,60.00%
-144184,City Colleges of Chicago-Harry S Truman College,Harry S Truman College,41.965200,-87.658900,13,0,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,3,33.33%,2,40.00%
-144209,City Colleges of Chicago-Harold Washington College,Harold Washington College,41.885600,-87.626300,0,15,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,5,55.56%,3.5,70.00%
-144193,City Colleges of Chicago-Richard J Daley College,Richard J Daley College,41.756500,-87.721900,0,-20,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,2.5,27.78%,1.5,30.00%
-202134,Cleveland State University,CSU,41.501700,-81.675200,0,15,Cleveland,Ohio,public,https://www.csuohio.edu,Yes,Yes,3.75,-5,5.5,61.11%,4,80.00%
-202356,Cuyahoga Community College District,Tri-C,41.491200,-81.668000,0,-18,Cleveland,Ohio,public,https://www.tri-c.edu,No,Yes,3.75,-5,2,22.22%,2.5,50.00%
-203368,John Carroll University,JCU,41.488900,-81.533100,0,-18,University Heights,Ohio,private,https://www.jcu.edu,Yes,No,3.75,-5,6.5,72.22%,1.5,30.00%
-202046,Cleveland Institute of Art,CIA,41.510500,-81.602500,2,15,Cleveland,Ohio,private,https://www.cia.edu,Yes,Yes,3.75,-5,5.5,61.11%,4,80.00%
-202073,Cleveland Institute of Music,CIM,41.510500,-81.609200,-2,15,Cleveland,Ohio,private,https://www.cim.edu,No,Yes,3.75,-5,5,55.56%,5,100.00%
-201195,Baldwin Wallace University,BW,41.374400,-81.851400,0,-20,Berea,Ohio,private,https://www.bw.edu,Yes,Yes,3.75,-5,6,66.67%,3.5,70.00%
-206349,Ursuline College,Ursuline,41.495000,-81.466700,0,-20,Pepper Pike,Ohio,private,https://www.ursuline.edu,Yes,Yes,3.75,-5,4.5,50.00%,3,60.00%
-201061,Art Academy of Cincinnati,AAC,39.108900,-84.513900,5,0,Cincinnati,Ohio,private,https://www.artacademy.edu,Yes,Yes,3.75,-5,5.5,61.11%,4,80.00%
-201140,Athenaeum of Ohio,Athenaeum of Ohio,39.083100,-84.371700,0,-15,Cincinnati,Ohio,private,https://www.athenaeum.edu,No,Yes,3.75,-5,4.5,50.00%,3.5,70.00%
-201821,The Christ College of Nursing and Health Sciences,Christ College,39.121100,-84.510300,-3,0,Cincinnati,Ohio,private,https://thechristcollege.edu,No,Yes,3.75,-5,6,66.67%,1.5,30.00%
-201867,Cincinnati College of Mortuary Science,CCMS,39.206700,-84.504400,0,-15,Cincinnati,Ohio,private,https://www.ccms.edu,No,Yes,3.75,-5,5,55.56%,2,40.00%
-201928,Cincinnati State Technical and Community College,Cincinnati State,39.149700,-84.536700,0,15,Cincinnati,Ohio,public,https://www.cincinnatistate.edu,No,Yes,3.75,-5,4,44.44%,3.5,70.00%
-202912,Good Samaritan College of Nursing and Health Science,Good Samaritan,39.139900,-84.521600,-5,0,Cincinnati,Ohio,private,https://gscollege.edu,No,Yes,3.75,-5,5.5,61.11%,1,20.00%
-204200,Mount St. Joseph University,MSJ,39.095900,-84.639100,0,-15,Cincinnati,Ohio,private,https://www.msj.edu,Yes,Yes,3.75,-5,6.5,72.22%,4.5,90.00%
-206622,Xavier University,Xavier,39.148900,-84.473700,0,15,Cincinnati,Ohio,private,https://www.xavier.edu,Yes,Yes,3.75,-5,7,77.78%,4.5,90.00%
-499398,Arizona College of Nursing-Cincinnati,Arizona College Cincinnati,39.281500,-84.365200,0,-15,Cincinnati,Ohio,private,https://www.arizonacollege.edu,No,Yes,3.75,-5,4.5,50.00%,3,60.00%
-238193,Alverno College,Alverno,42.983000,-87.967500,0,-15,Milwaukee,Wisconsin,private,https://www.alverno.edu,Yes,Yes,11.5,4.75,6,66.67%,4,80.00%
-239105,Marquette University,Marquette,43.039000,-87.928000,-4,0,Milwaukee,Wisconsin,private,https://www.marquette.edu,Yes,Yes,11.5,4.75,7,77.78%,4.5,90.00%
-239169,Medical College of Wisconsin,MCW,43.044200,-88.021500,0,15,Milwaukee,Wisconsin,private,https://www.mcw.edu,No,Yes,11.5,4.75,5,55.56%,3.5,70.00%
-239248,Milwaukee Area Technical College,MATC,43.043200,-87.920300,-1,15,Milwaukee,Wisconsin,public,https://www.matc.edu,No,Yes,11.5,4.75,3.5,38.89%,3,60.00%
-239309,Milwaukee Institute of Art & Design,MIAD,43.031200,-87.907900,0,-15,Milwaukee,Wisconsin,private,https://www.miad.edu,Yes,No,11.5,4.75,6.5,72.22%,4.5,90.00%
-239318,Milwaukee School of Engineering,MSOE,43.044500,-87.907300,0,15,Milwaukee,Wisconsin,private,https://www.msoe.edu,Yes,Yes,11.5,4.75,6,66.67%,4,80.00%
-239390,Mount Mary University,Mount Mary,43.072000,-88.030900,0,-15,Milwaukee,Wisconsin,private,https://www.mtmary.edu,Yes,Yes,11.5,4.75,5.5,61.11%,3.5,70.00%
-240213,Wisconsin School of Professional Psychology,WSPP,43.021700,-87.996300,0,-15,Milwaukee,Wisconsin,private,https://www.wspp.edu,No,Yes,11.5,4.75,4,44.44%,2.5,50.00%
-240338,Wisconsin Lutheran College,WLC,43.036900,-88.022500,0,-15,Milwaukee,Wisconsin,private,https://www.wlc.edu,Yes,Yes,11.5,4.75,5.5,61.11%,4,80.00%
+unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,state,control,University Main URL,common_app,Direct App Allowed,State MAP SO Score,State MAP GI Score,Admissions Score,Admissions Percentage,Identity,Identity Pct,Resources,Resources Pct,Housing and Facilities,Housing and Facilities Pct,Campus Score,Campus Percentage
+,MAX_SCORES,MAX,,,,,,,,,,,,,8,100.00%,5,100.00%,6,100.00%,6,100.00%,17,100.00%
+,Common App,Common,,,,,,,,,,,,,5.5,68.75%,,,,,,,,
+171100,Michigan State University,MSU,42.725,-84.48,0,-20,East Lansing,Michigan,public,https://msu.edu,Yes,Yes,12.25,15.25,6,75.00%,3.5,70.00%,6,100.00%,5.5,91.67%,15,88.24%
+214777,Pennsylvania State University-Main Campus,Penn State,40.79833,-77.86,0,-20,University Park,Pennsylvania,public,https://www.psu.edu,Yes,Yes,6,9.75,4,50.00%,4,80.00%,6,100.00%,5.5,91.67%,15.5,91.18%
+145600,University of Illinois Chicago,UIC,41.87167,-87.64917,0,-15,Chicago,Illinois,public,https://www.uic.edu,Yes,No,20,22.5,,,4.5,90.00%,4.5,75.00%,5.5,91.67%,14.5,85.29%
+145637,University of Illinois Urbana-Champaign,UIUC,40.11056,-88.22833,0,-20,Champaign,Illinois,public,https://illinois.edu,Yes,No,20,22.5,,,4.5,90.00%,5,83.33%,5.5,91.67%,15,88.24%
+170976,University of Michigan-Ann Arbor,UM,42.276944,-83.738056,0,-20,Ann Arbor,Michigan,public,https://umich.edu,Yes,No,12.25,15.25,,,4.5,90.00%,6,100.00%,4,66.67%,14.5,85.29%
+215293,University of Pittsburgh-Pittsburgh Campus,Pitt,40.4446,-79.9533,0,-20,Pittsburgh,Pennsylvania,public,https://www.pitt.edu,Yes,Yes,6,9.75,6,75.00%,5,100.00%,3.5,58.33%,5.5,91.67%,14,82.35%
+240444,University of Wisconsin-Madison,UW-Madison,43.0753,-89.4042,0,-20,Madison,Wisconsin,public,https://www.wisc.edu,Yes,Yes,11.5,4.75,4.5,56.25%,5,100.00%,5,83.33%,5.5,91.67%,15.5,91.18%
+240453,University of Wisconsin-Milwaukee,UW-Milwaukee,43.075,-87.8829,0,20,Milwaukee,Wisconsin,public,https://uwm.edu,Yes,Yes,11.5,4.75,4.5,56.25%,4.5,90.00%,4.5,75.00%,4.5,75.00%,13.5,79.41%
+216339,Temple University,Temple,39.981389,-75.154444,0,-20,Philadelphia,Pennsylvania,public,https://www.temple.edu,Yes,No,6,9.75,,,2.5,50.00%,2,33.33%,2,33.33%,6.5,38.24%
+169716,University of Detroit Mercy,UDM,42.414167,-83.135833,0,20,Detroit,Michigan,private,https://www.udmercy.edu,Yes,Yes,12.25,15.25,6.5,72.22%,4,80.00%,4,66.67%,2,33.33%,10,58.82%
+204796,Ohio State University-Main Campus,OSU,39.96226,-83.00164,0,-20,Columbus,Ohio,public,https://www.osu.edu,Yes,No,3.75,-5,7.5,83.33%,3.5,70.00%,5.5,91.67%,5.5,91.67%,14.5,85.29%
+172699,Western Michigan University,WMU,42.28333,-85.61389,0,-20,Kalamazoo,Michigan,public,https://wmich.edu,Yes,No,12.25,15.25,6,66.67%,4,80.00%,5.5,91.67%,3.5,58.33%,13,76.47%
+213543,Lehigh University,Lehigh,40.6075,-75.378056,0,20,Bethlehem,Pennsylvania,private,https://www.lehigh.edu,Yes,No,6,9.75,7.5,83.33%,4.5,90.00%,2,33.33%,4.5,75.00%,11,64.71%
+145813,Illinois State University,ISU,40.510761,-88.993461,0,-20,Normal,Illinois,public,https://illinoisstate.edu,Yes,Yes,20,22.5,5.5,61.11%,3.5,70.00%,2.5,41.67%,4.5,75.00%,10.5,61.76%
+240277,University of Wisconsin-Green Bay,UW-Green Bay,44.533,-87.9228,0,-20,Green Bay,Wisconsin,public,https://www.uwgb.edu,No,Yes,11.5,4.75,6.5,72.22%,4,80.00%,4,66.67%,3,50.00%,11,64.71%
+201885,University of Cincinnati-Main Campus,UC,39.1312,-84.5162,6,0,Cincinnati,Ohio,public,https://www.uc.edu,Yes,No,3.75,-5,5,55.56%,4.5,90.00%,3,50.00%,0,0.00%,7.5,44.12%
+201645,Case Western Reserve University,CWRU,41.505,-81.608333,0,-15,Cleveland,Ohio,private,https://case.edu,Yes,No,3.75,-5,6.5,72.22%,4.5,90.00%,1.5,25.00%,6,100.00%,12,70.59%
+243780,Purdue University-Main Campus,Purdue,40.4237,-86.9212,0,-20,West Lafayette,Indiana,public,https://www.purdue.edu,Yes,No,0.75,-8.5,6,66.67%,4,80.00%,0.5,8.33%,0,0.00%,4.5,26.47%
+151351,Indiana University-Bloomington,IU Bloomington,39.1721,-86.5202,0,-20,Bloomington,Indiana,public,https://bloomington.iu.edu,Yes,Yes,0.75,-8.5,7,77.78%,4.5,90.00%,1.5,25.00%,2.5,41.67%,8.5,50.00%
+204680,Ohio State University at Mansfield,OSU Mansfield,40.7936,-82.5736,0,-20,Mansfield,Ohio,public,https://osu.edu,No,Yes,3.75,-5,1.8,20.00%,0.5,10.00%,3.5,58.33%,1.5,25.00%,5.5,32.35%
+144740,DePaul University,DePaul,41.9244,-87.6548,0,-15,Chicago,Illinois,private,https://www.depaul.edu,Yes,No,20,22.5,6.5,72.22%,4,80.00%,1,16.67%,1.5,25.00%,6.5,38.24%
+146719,Loyola University Chicago,Loyola Chicago,42.0003,-87.6584,0,15,Chicago,Illinois,private,https://www.luc.edu,Yes,Yes,20,22.5,7,77.78%,4.5,90.00%,2,33.33%,5,83.33%,11.5,67.65%
+144050,University of Chicago,UChicago,41.7886,-87.5987,0,-15,Chicago,Illinois,private,https://www.uchicago.edu,Yes,No,20,22.5,7.5,83.33%,5,100.00%,0.5,8.33%,2.5,41.67%,8,47.06%
+145725,Illinois Institute of Technology,Illinois Tech,41.8349,-87.627,0,-15,Chicago,Illinois,private,https://www.iit.edu,Yes,Yes,20,22.5,6,66.67%,4,80.00%,1.5,25.00%,4,66.67%,9.5,55.88%
+147536,National Louis University,NLU,41.8805,-87.6247,15,0,Chicago,Illinois,private,https://nl.edu,Yes,Yes,20,22.5,4.5,50.00%,3,60.00%,0,0.00%,0.5,8.33%,3.5,20.59%
+147776,Northeastern Illinois University,NEIU,41.98,-87.718,0,-15,Chicago,Illinois,public,https://www.neiu.edu,Yes,Yes,20,22.5,5.5,61.11%,3.5,70.00%,5.5,91.67%,1.5,25.00%,10.5,61.76%
+144281,Columbia College Chicago,Columbia Chicago,41.8742,-87.6245,15,-2,Chicago,Illinois,private,https://www.colum.edu,Yes,Yes,20,22.5,6,66.67%,4.5,90.00%,5.5,91.67%,3.5,58.33%,13.5,79.41%
+144166,City Colleges of Chicago-Malcolm X College,Malcolm X College,41.8777,-87.6746,-5,0,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,3.5,38.89%,2.5,50.00%,0.5,8.33%,3,50.00%,6,35.29%
+144218,City Colleges of Chicago-Wilbur Wright College,Wilbur Wright College,41.9593,-87.7867,0,-20,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,4,44.44%,3,60.00%,2.5,41.67%,3.5,58.33%,9,52.94%
+144184,City Colleges of Chicago-Harry S Truman College,Harry S Truman College,41.9652,-87.6589,13,0,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,3,33.33%,2,40.00%,5,83.33%,2,33.33%,9,52.94%
+144209,City Colleges of Chicago-Harold Washington College,Harold Washington College,41.8856,-87.6263,0,15,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,5,55.56%,3.5,70.00%,5.5,91.67%,4,66.67%,13,76.47%
+144193,City Colleges of Chicago-Richard J Daley College,Richard J Daley College,41.7565,-87.7219,0,-20,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,2.5,27.78%,1.5,30.00%,0,0.00%,5,83.33%,6.5,38.24%
+202134,Cleveland State University,CSU,41.5017,-81.6752,0,15,Cleveland,Ohio,public,https://www.csuohio.edu,Yes,Yes,3.75,-5,5.5,61.11%,4,80.00%,4,66.67%,4,66.67%,12,70.59%
+202356,Cuyahoga Community College District,Tri-C,41.4912,-81.668,0,-18,Cleveland,Ohio,public,https://www.tri-c.edu,No,Yes,3.75,-5,2,22.22%,2.5,50.00%,3.5,58.33%,2,33.33%,8,47.06%
+203368,John Carroll University,JCU,41.4889,-81.5331,0,-18,University Heights,Ohio,private,https://www.jcu.edu,Yes,No,3.75,-5,6.5,72.22%,1.5,30.00%,4.5,75.00%,6,100.00%,12,70.59%
+202046,Cleveland Institute of Art,CIA,41.5105,-81.6025,2,15,Cleveland,Ohio,private,https://www.cia.edu,Yes,Yes,3.75,-5,5.5,61.11%,4,80.00%,4,66.67%,4.5,75.00%,12.5,73.53%
+202073,Cleveland Institute of Music,CIM,41.5105,-81.6092,-2,15,Cleveland,Ohio,private,https://www.cim.edu,No,Yes,3.75,-5,5,55.56%,5,100.00%,4.5,75.00%,1,16.67%,10.5,61.76%
+201195,Baldwin Wallace University,BW,41.3744,-81.8514,0,-20,Berea,Ohio,private,https://www.bw.edu,Yes,Yes,3.75,-5,6,66.67%,3.5,70.00%,5,83.33%,4.5,75.00%,13,76.47%
+206349,Ursuline College,Ursuline,41.495,-81.4667,0,-20,Pepper Pike,Ohio,private,https://www.ursuline.edu,Yes,Yes,3.75,-5,4.5,50.00%,3,60.00%,1.5,25.00%,3.5,58.33%,8,47.06%
+201061,Art Academy of Cincinnati,AAC,39.1089,-84.5139,5,0,Cincinnati,Ohio,private,https://www.artacademy.edu,Yes,Yes,3.75,-5,5.5,61.11%,4,80.00%,3.5,58.33%,0,0.00%,7.5,44.12%
+201140,Athenaeum of Ohio,Athenaeum of Ohio,39.0831,-84.3717,0,-13,Cincinnati,Ohio,private,https://www.athenaeum.edu,No,Yes,3.75,-5,4.5,50.00%,3.5,70.00%,5,83.33%,3,50.00%,11.5,67.65%
+201821,The Christ College of Nursing and Health Sciences,Christ College,39.1211,-84.5103,-5,0,Cincinnati,Ohio,private,https://thechristcollege.edu,No,Yes,3.75,-5,6,66.67%,1.5,30.00%,1.5,25.00%,4,66.67%,7,41.18%
+201867,Cincinnati College of Mortuary Science,CCMS,39.2067,-84.5044,0,-15,Cincinnati,Ohio,private,https://www.ccms.edu,No,Yes,3.75,-5,5,55.56%,2,40.00%,5.5,91.67%,2,33.33%,9.5,55.88%
+201928,Cincinnati State Technical and Community College,Cincinnati State,39.1497,-84.5367,0,15,Cincinnati,Ohio,public,https://www.cincinnatistate.edu,No,Yes,3.75,-5,4,44.44%,3.5,70.00%,0.5,8.33%,3.5,58.33%,7.5,44.12%
+202912,Good Samaritan College of Nursing and Health Science,Good Samaritan,39.1399,-84.5216,-6,0,Cincinnati,Ohio,private,https://gscollege.edu,No,Yes,3.75,-5,5.5,61.11%,1,20.00%,4.5,75.00%,3.5,58.33%,9,52.94%
+204200,Mount St. Joseph University,MSJ,39.0959,-84.6391,0,-15,Cincinnati,Ohio,private,https://www.msj.edu,Yes,Yes,3.75,-5,6.5,72.22%,4.5,90.00%,0.5,8.33%,4.5,75.00%,9.5,55.88%
+206622,Xavier University,Xavier,39.1489,-84.4737,5,0,Cincinnati,Ohio,private,https://www.xavier.edu,Yes,Yes,3.75,-6,7,77.78%,4.5,90.00%,1.5,25.00%,5.5,91.67%,11.5,67.65%
+499398,Arizona College of Nursing-Cincinnati,Arizona College Cincinnati,39.2815,-84.3652,-6,0,Cincinnati,Ohio,private,https://www.arizonacollege.edu,No,Yes,3.75,-5,4.5,50.00%,3,60.00%,4,66.67%,3.5,58.33%,10.5,61.76%
+238193,Alverno College,Alverno,42.983,-87.9675,0,-15,Milwaukee,Wisconsin,private,https://www.alverno.edu,Yes,Yes,11.5,4.75,6,66.67%,4,80.00%,2,33.33%,2,33.33%,8,47.06%
+239105,Marquette University,Marquette,43.039,-87.928,-4,0,Milwaukee,Wisconsin,private,https://www.marquette.edu,Yes,Yes,11.5,4.75,7,77.78%,4.5,90.00%,6,100.00%,4,66.67%,14.5,85.29%
+239169,Medical College of Wisconsin,MCW,43.0442,-88.0215,0,15,Milwaukee,Wisconsin,private,https://www.mcw.edu,No,Yes,11.5,4.75,5,55.56%,3.5,70.00%,4.5,75.00%,2.5,41.67%,10.5,61.76%
+239248,Milwaukee Area Technical College,MATC,43.0432,-87.9203,-1,15,Milwaukee,Wisconsin,public,https://www.matc.edu,No,Yes,11.5,4.75,3.5,38.89%,3,60.00%,5.5,91.67%,3,50.00%,11.5,67.65%
+239309,Milwaukee Institute of Art & Design,MIAD,43.0312,-87.9079,0,-15,Milwaukee,Wisconsin,private,https://www.miad.edu,Yes,No,11.5,4.75,6.5,72.22%,4.5,90.00%,6,100.00%,3,50.00%,13.5,79.41%
+239318,Milwaukee School of Engineering,MSOE,43.0445,-87.9073,0,15,Milwaukee,Wisconsin,private,https://www.msoe.edu,Yes,Yes,11.5,4.75,6,66.67%,4,80.00%,0,0.00%,1,16.67%,5,29.41%
+239390,Mount Mary University,Mount Mary,43.072,-88.0309,0,-15,Milwaukee,Wisconsin,private,https://www.mtmary.edu,Yes,Yes,11.5,4.75,5.5,61.11%,3.5,70.00%,1.5,25.00%,1,16.67%,6,35.29%
+240213,Wisconsin School of Professional Psychology,WSPP,43.0217,-87.9963,0,-15,Milwaukee,Wisconsin,private,https://www.wspp.edu,No,Yes,11.5,4.75,4,44.44%,2.5,50.00%,1.5,25.00%,3,50.00%,7,41.18%
+240338,Wisconsin Lutheran College,WLC,43.0369,-88.0225,0,-15,Milwaukee,Wisconsin,private,https://www.wlc.edu,Yes,Yes,11.5,4.75,5.5,61.11%,4,80.00%,0.5,8.33%,2,33.33%,6.5,38.24%

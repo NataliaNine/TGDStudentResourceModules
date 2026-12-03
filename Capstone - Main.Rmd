@@ -1,7 +1,7 @@
 ---
-title: "Capstone Institutional Policy & State MAP Score Visualization"
+title: "Institutional Signaling of Support and Inclusion for TGD Students Visualization"
 author: "Natalia Croomhill"
-date: "November 23, 2026"
+date: "November 30, 2026"
 output:
   html_document:
     theme:
@@ -107,40 +107,104 @@ options(tigris_use_cache = TRUE)
 ```
 
 ```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
-# Load institution dataset (scales automatically to larger CSV files)
+use_real_data <- FALSE
+region_map_title <- "<b>Target Institutions, TGD Inclusion and Support Indicators, and MAP State Policy Scores</b>"
+common_app_score <- 5.5
+app_max_score <- 8.0
+common_app_pct <- sprintf("%.2f%%", (common_app_score / app_max_score) * 100)
+pastel_rainbow_colors = c("#FFADAD","#FFD6A5","#FDFFB6","#CAFFBF","#A0C4FF","#BDB2FF")
+
 filename_realdata <- "Filtered School Data - Sheet1.csv"
 filename_dummy_national <- "Filtered School Data - Dummy Data.csv"
 filename_dummy_cities <- "Filtered School Data - Dummy Data - Cities.csv"
 
+# 1. Pure data helper: returns a clean character vector of school names
+get_city_schools <- function(target_city, target_state, data = schools_cities) {
+  data %>%
+    filter(
+      str_to_lower(trimws(city))  == str_to_lower(trimws(target_city)),
+      str_to_lower(trimws(state)) == str_to_lower(trimws(target_state))
+    ) %>%
+    pull(`School Name`)
+}
 
-schools <- read_csv(filename) %>%
-  mutate(
-    nudge_x        = replace_na(nudge_x, 0),
-    nudge_y        = replace_na(nudge_y, 0),
-    campus_pct_num = parse_number(`Campus Percentage`),
-    shift_x_px     = nudge_x,
-    shift_y_px     = nudge_y,
-    xanchor_val    = case_when(
-      nudge_x > 0 ~ "left",
-      nudge_x < 0 ~ "right",
-      TRUE        ~ "center"
-    ),
-    hover_text     = paste0(
-      "<b>", `School Name`, "</b><br>",
-      city, ", ", state, "<br>",
-      "Common App: ", common_app, "<br>",
-      "Direct App Allowed: ", `Direct App Allowed`, "<br>",
-      "Admissions Score (PCT): ", ifelse(is.na(`Admissions Score`), "N/A", paste0(sprintf("%.2f", `Admissions Score`), " (", `Admissions Percentage`, ")")), "<br>",
-      "Campus Score (PCT): ", sprintf("%.2f", `Campus Score`), " (", `Campus Percentage`, ")<br>",
-      "State MAP GI Score: ", sprintf("%.2f", `State MAP GI Score`), "<br>",
-      "State MAP SO Score: ", sprintf("%.2f", `State MAP SO Score`)
-    )
-  )
+# 2. Load cities dataset first so schools_cities exists when load_school_data() builds 000000 tooltips
+load_school_data <- function(filepath) {
+  read_csv(filepath, show_col_types = FALSE) %>%
+    mutate(
+      unitid_clean     = str_pad(trimws(as.character(unitid)), width = 6, pad = "0"),
+      nudge_x          = replace_na(nudge_x, 0),
+      nudge_y          = replace_na(nudge_y, 0),
+      campus_pct_num   = parse_number(as.character(`Campus Percentage`)),
+      uses_common_app  = str_to_lower(trimws(common_app)) == "yes",
+      allows_direct    = str_to_lower(trimws(`Direct App Allowed`)) == "yes" & !is.na(`Admissions Score`),
+      common_app_line  = if_else(
+        uses_common_app,
+        paste0("Common App Score (PCT): ", sprintf("%.2f", common_app_score), " (", common_app_pct, ")<br>"),
+        ""
+      ),
+      direct_app_line  = if_else(
+        allows_direct,
+        paste0("Direct Admissions Score (PCT): ", sprintf("%.2f", `Admissions Score`), " (", `Admissions Percentage`, ")<br>"),
+        ""
+      ),
+      shift_x_px       = nudge_x,
+      shift_y_px       = nudge_y,
+      xanchor_val      = case_when(
+        nudge_x > 0 ~ "left",
+        nudge_x < 0 ~ "right",
+        TRUE        ~ "center"
+      )
+    ) %>%
+    rowwise() %>%
+    mutate(
+      hover_text = if (unitid_clean == "000000") {
+        city_list <- get_city_schools(city, state)
+        list_html <- if (length(city_list) > 0) {
+          paste0("<br>", paste0("• ", city_list, collapse = "<br>"))
+        } else {
+          "<br><i>No listed institutions</i>"
+        }
+        paste0(
+          "<b>", `School Name`, "</b><br>",
+          city, ", ", state,
+          list_html
+        )
+      } else {
+        paste0(
+          "<b>", `School Name`, "</b><br>",
+          city, ", ", state, "<br>",
+          "Common App: ", common_app, "<br>",
+          common_app_line,
+          "Direct App Allowed: ", `Direct App Allowed`, "<br>",
+          direct_app_line,
+          "Campus Score (PCT): ", sprintf("%.2f", `Campus Score`), " (", `Campus Percentage`, ")<br>",
+          "State MAP GI Score: ", sprintf("%.2f", `State MAP GI Score`), "<br>",
+          "State MAP SO Score: ", sprintf("%.2f", `State MAP SO Score`)
+        )
+      }
+    ) %>%
+    ungroup()
+}
+
+# Load institution dataset (scales automatically to larger CSV files)
+if (use_real_data) {
+  schools <- load_school_data(filename_realdata)
+  schools_cities <- schools
+} else {
+  schools_cities   <- load_school_data(filename_dummy_cities)
+  schools <- load_school_data(filename_dummy_national)
+}
 
 # Output verification table to the R console
 schools %>%
   select(`School Name Short`, shift_x_px, shift_y_px, xanchor_val) %>%
   print(n = Inf)
+
+# Output verification table to the R console
+#schools_cities %>%
+#  select(`School Name Short`, shift_x_px, shift_y_px, xanchor_val) %>%
+#  print(n = Inf)
 
 # MAP Gender Identity Policy Score tier levels matching the MAP classification chart
 map_gi_levels <- c(
@@ -259,20 +323,13 @@ map_sf <- ggplot() +
     size = 2.4
   ) +
   scale_color_gradientn(
-    colours = c(
-      "#FFADAD",
-      "#FFD6A5",
-      "#FDFFB6",
-      "#CAFFBF",
-      "#A0C4FF",
-      "#BDB2FF"
-    ),
+    colours = pastel_rainbow_colors,
     limits = c(0, 100),
     labels = scales::label_percent(scale = 1),
-    name = "<b>Campus Score (%)</b>"
+    name = "<b>Identity Management<br>Score (%)</b>"
   ) +
   labs(
-    title = "Target Institutions & Movement Advancement Project (MAP) State Policy Scores"
+    title = region_map_title
   ) +
   theme_void() +
   theme(
@@ -283,7 +340,7 @@ map_sf <- ggplot() +
   )
 
 # Convert to plotly
-p_interactive <- ggplotly(map_sf, tooltip = "text", width = 950, height = 650)
+p_interactive <- ggplotly(map_sf, tooltip = "text", width = 950, height = 600)
 
 skip_traces <- which(vapply(p_interactive$x$data, function(tr) {
   is_polygon <- identical(tr$fill, "toself")
@@ -295,8 +352,8 @@ skip_traces <- which(vapply(p_interactive$x$data, function(tr) {
 
 for (i in seq_along(p_interactive$x$data)) {
   if (!is.null(p_interactive$x$data[[i]]$marker$colorbar)) {
-    p_interactive$x$data[[i]]$marker$colorbar$x <- 1.02
-    p_interactive$x$data[[i]]$marker$colorbar$y <- 0.90
+    p_interactive$x$data[[i]]$marker$colorbar$x <- 0.8  # color bar x placement, smaller moves left
+    p_interactive$x$data[[i]]$marker$colorbar$y <- 0.91  # color bar y placement, smaller moves down
     p_interactive$x$data[[i]]$marker$colorbar$xanchor <- "left"
     p_interactive$x$data[[i]]$marker$colorbar$yanchor <- "top"
     p_interactive$x$data[[i]]$marker$colorbar$len <- 0.45
@@ -328,14 +385,14 @@ p_interactive %>%
   layout(
     xaxis = list(domain = c(0, 0.92)),
     title = list(
-      text = "<b>Target Institutions & Movement Advancement Project (MAP) State Policy Scores</b>",
+      text = region_map_title,
       x = 0.5,
       xanchor = "center",
       font = list(size = 14)
     ),
     margin = list(t = 55, l = 20, r = 40, b = 20),
     legend = list(
-      title = list(text = "<b>MAP State Gender Identity Policy Score</b>"),
+      title = list(text = "<b>MAP State Gender<br>Identity Policy Score</b>"),
       x = 0.60,
       y = 0.90,
       xanchor = "left",
@@ -368,7 +425,7 @@ clean_polys <- function(sf_obj) {
 # Reusable function: 2-pass 3-mile bounding box + dynamic multi-county road/water fetch
 build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 650) {
   # Pass 1: Identify core institutions explicitly listed in target_city
-  core_schools <- schools %>%
+  core_schools <- schools_cities %>%
     filter(str_to_lower(trimws(city)) == str_to_lower(trimws(target_city)))
 
   if (nrow(core_schools) == 0) {
@@ -391,7 +448,7 @@ build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 
   )
 
   # Pass 2: Capture all schools (including inner-ring suburbs) inside the expanded box
-  metro_schools <- schools %>%
+  metro_schools <- schools_cities %>%
     filter(
       Longitude >= city_bbox["xmin"],
       Longitude <= city_bbox["xmax"],
@@ -453,41 +510,34 @@ build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 
     geom_sf(data = metro_water, fill = "#DCEEFB", color = NA) +
     geom_sf(
       data = filter(metro_roads, MTFCC == "S1400"), # Local city streets
-      color = "#E2E8F0", linewidth = 0.2
+      color = "gray89", linewidth = 0.2
     ) +
     geom_sf(
       data = filter(metro_roads, MTFCC %in% c("S1100", "S1200")), # Interstates & major arterials
-      color = "#94A3B8", linewidth = 0.45
+      color = "gray78", linewidth = 0.45
     ) +
     geom_point(
       data = metro_schools,
       aes(x = Longitude, y = Latitude),
-      shape = 18, color = "black", size = 3.0
+      shape = 18, color = "black", size = 2.5
     ) +
     geom_point(
       data = metro_schools,
       aes(x = Longitude, y = Latitude, color = campus_pct_num, text = hover_text),
-      shape = 18, size = 2.3
+      shape = 18, size = 1.8
     ) +
     scale_color_gradientn(
-      colours = c(
-        "#FFADAD",
-        "#FFD6A5",
-        "#FDFFB6",
-        "#CAFFBF",
-        "#A0C4FF",
-        "#BDB2FF"
-      ),
+      colours = pastel_rainbow_colors,
       limits = c(0, 100),
       labels = scales::label_percent(scale = 1),
-      name = "<b>Campus Score (%)</b>"
+      name = "<b>Identity Management<br>Score (%)</b>"
     ) +
     coord_sf(
       xlim   = c(city_bbox["xmin"], city_bbox["xmax"]),
       ylim   = c(city_bbox["ymin"], city_bbox["ymax"]),
       expand = FALSE
     ) +
-    labs(title = paste0(target_city, " Metro Area Institutions (3-Mile Radius)")) +
+    labs(title = paste0(target_city, " Metro Area Institutions")) +
     theme_void() +
     theme(
       plot.title      = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 10)),
@@ -499,6 +549,16 @@ build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 
 
   # Convert to Plotly and attach zoom-invariant pixel annotations
   p_city <- ggplotly(map_city_gg, tooltip = "text", width = width, height = height)
+
+  # Keep the city map colorbar a fixed pixel height so compact maps (e.g., height = 400) don't compress ticks
+  for (i in seq_along(p_city$x$data)) {
+    if (!is.null(p_city$x$data[[i]]$marker$colorbar)) {
+      p_city$x$data[[i]]$marker$colorbar$lenmode <- "pixels"
+      p_city$x$data[[i]]$marker$colorbar$len     <- min(240, round(height * 0.72))
+      p_city$x$data[[i]]$marker$colorbar$y       <- 0.5
+      p_city$x$data[[i]]$marker$colorbar$yanchor <- "middle"
+    }
+  }
 
   skip_city_traces <- which(vapply(p_city$x$data, function(tr) {
     is_polygon <- identical(tr$fill, "toself")
@@ -532,7 +592,7 @@ build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 
     style(hoverinfo = "skip", traces = skip_city_traces) %>%
     layout(
       title = list(
-        text    = paste0("<b>", target_city, " Metro Area Institutions (3-Mile Radius)</b>"),
+        text    = paste0("<b>", target_city, " Metro Area Institutions</b>"),
         x       = 0.5,
         xanchor = "center",
         font    = list(size = 14, color = "#1E2229")
@@ -547,22 +607,43 @@ build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 
     config(responsive = TRUE)
 }
 
-# Render Chicago metro map (add additional calls like build_city_map("Milwaukee") below as needed)
-build_city_map("Chicago", buffer_miles = 5)
-```
-```{r cleveland_map, warning=FALSE, message=FALSE, echo=FALSE}
-build_city_map("Cleveland", buffer_miles = 5)
 ```
 
-```{r milwaukee_map, warning=FALSE, message=FALSE, echo=FALSE}
-build_city_map("Milwaukee", buffer_miles = 5)
+```{r chicago_map, message=FALSE, warning=FALSE, echo=FALSE, results='asis'}
+# Chicago map only for demo data
+if (!use_real_data) {
+  cat("\n\n### Chicago Metro Area {#chicago_map}\n\n")
+  build_city_map("Chicago", buffer_miles = 3)
+}
+
 ```
 
-```{r cincinnati_map, warning=FALSE, message=FALSE, echo=FALSE}
-build_city_map("Cincinnati", buffer_miles = 5)
+
+```{r cleveland_map, warning=FALSE, message=FALSE, echo=FALSE, results='asis'}
+# Cleveland map only for demo data
+if (!use_real_data) {
+  cat("\n\n### Cleveland Metro Area {#cleveland_map}\n\n")
+  build_city_map("Cleveland", buffer_miles = 4, height = 400)
+}
 ```
 
-```{r dumbbell, warning=FALSE, message=FALSE, echo=FALSE}
+```{r milwaukee_map, warning=FALSE, message=FALSE, echo=FALSE, results='asis'}
+# Milwaukee map only for demo data
+if (!use_real_data) {
+  cat("\n\n### Milwaukee Metro Area {#milwaukee_map}\n\n")
+  build_city_map("Milwaukee", buffer_miles = 3, height=500)
+}
+```
+
+```{r cincinnati_map, warning=FALSE, message=FALSE, echo=FALSE, results='asis'}
+# Cincinnati map only for demo data
+if (!use_real_data) {
+  cat("\n\n### Cincinnati Metro Area {#cincinnati_map}\n\n")
+  build_city_map("Cincinnati", buffer_miles = 3, height=500)
+}
+```
+
+```{r dumbbell, warning=FALSE, message=FALSE, echo=FALSE, include=FALSE}
 # Prepare 8-school comparison dataset (handles NA Admissions cleanly)
 dumbbell_df <- schools %>%
   mutate(

@@ -1,20 +1,22 @@
-unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,state,control,University Main URL,common_app,Direct App Allowed,State MAP SO Score,State MAP GI Score,Admissions Score,Admissions Percentage,Campus Score,Campus Percentage
-171100,Michigan State University,MSU,42.725000,-84.480000,0,-18,East Lansing,Michigan,public,https://msu.edu,Yes,Yes,12.25,15.25,7,77.80%,3.5,70.00%
-214777,Pennsylvania State University-Main Campus,Penn State,40.798330,-77.860000,0,-18,University Park,Pennsylvania,public,https://www.psu.edu,Yes,Yes,6,9.75,5,55.60%,4,80.00%
-145637,University of Illinois Urbana-Champaign,UIUC,40.110560,-88.228330,0,-15,Champaign,Illinois,public,https://illinois.edu,Yes,No,20,22.5,,,4.5,90.00%
-170976,University of Michigan-Ann Arbor,UM,42.276944,-83.738056,0,-18,Ann Arbor,Michigan,public,https://umich.edu,Yes,No,12.25,15.25,,,4.5,90.00%
-215293,University of Pittsburgh-Pittsburgh Campus,Pitt,40.444600,-79.953300,0,-18,Pittsburgh,Pennsylvania,public,https://www.pitt.edu,Yes,Yes,6,9.75,7,77.80%,5,100.00%
-240444,University of Wisconsin-Madison,UW-Madison,43.075300,-89.404200,0,-18,Madison,Wisconsin,public,https://www.wisc.edu,Yes,Yes,11.5,4.75,5.5,78.60%,5,100.00%
-216339,Temple University,Temple,39.981389,-75.154444,0,-15,Philadelphia,Pennsylvania,public,https://www.temple.edu,Yes,No,6,9.75,,,2.5,50.00%
-169716,University of Detroit Mercy,UDM,42.414167,-83.135833,0,20,Detroit,Michigan,private,https://www.udmercy.edu,Yes,Yes,12.25,15.25,6.5,72.22%,4,80.00%
-172699,Western Michigan University,WMU,42.283330,-85.613890,0,-15,Kalamazoo,Michigan,public,https://wmich.edu,Yes,No,12.25,15.25,6,66.67%,4,80.00%
-213543,Lehigh University,Lehigh,40.607500,-75.378056,0,20,Bethlehem,Pennsylvania,private,https://www.lehigh.edu,Yes,No,6,9.75,7.5,83.33%,4.5,90.00%
-145813,Illinois State University,ISU,40.510761,-88.993461,0,-15,Normal,Illinois,public,https://illinoisstate.edu,Yes,Yes,20,22.5,5.5,61.11%,3.5,70.00%
-240277,University of Wisconsin-Green Bay,UW-Green Bay,44.533000,-87.922800,0,-15,Green Bay,Wisconsin,public,https://www.uwgb.edu,No,Yes,11.5,4.75,6.5,72.22%,4,80.00%
-243780,Purdue University-Main Campus,Purdue,40.423700,-86.921200,0,-15,West Lafayette,Indiana,public,https://www.purdue.edu,Yes,No,0.75,-8.5,6,66.67%,4,80.00%
-151351,Indiana University-Bloomington,IU Bloomington,39.172100,-86.520200,0,18,Bloomington,Indiana,public,https://bloomington.iu.edu,Yes,Yes,0.75,-8.5,7,77.78%,4.5,90.00%
-204680,Ohio State University at Mansfield,OSU Mansfield,40.793600,-82.573600,0,-18,Mansfield,Ohio,public,https://osu.edu,No,Yes,3.75,-5,1.8,20.00%,0.5,10.00%
-000000,Cleveland,Cleveland (5),41.478138,-81.679486,0,-15,Cleveland,Ohio,public,https://www.cleveland.edu,Yes,Yes,3.75,-5,5.5,61.11%,4,80.00%
-000000,Cincinnati,Cincinnati (10),39.139902,-84.506446,0,-15,Cincinnati,Ohio,public,https://www.uc.edu,Yes,No,3.75,-5,5,55.56%,4.5,90.00%
-000000,Milwaukee,Milwaukee (10),43.063348,-87.966695,0,15,Milwaukee,Wisconsin,public,https://uwm.edu,Yes,Yes,11.5,4.75,5.5,78.60%,4.5,90.00%
-000000,Chicago,Chicago (13),41.837551,-87.681844,0,-15,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,3,33.33%,2,40.00%
+unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,state,control,University Main URL,common_app,Direct App Allowed,State MAP SO Score,State MAP GI Score,Admissions Score,Admissions Percentage,Identity,Identity Pct,Resources,Resources Pct,Housing and Facilities,Housing and Facilities Pct,Campus Score,Campus Percentage,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,MAX_SCORES,MAX,,,,,,,,,,,,,8,100.00%,5,100.00%,6,100.00%,6,100.00%,17,100.00%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,Common App,Common,,,,,,,,,,,,,5.5,68.75%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+171100,Michigan State University,MSU,42.725,-84.48,0,-20,East Lansing,Michigan,public,https://msu.edu,Yes,Yes,12.25,15.25,6,75.00%,3.5,70.00%,6,100.00%,5.5,91.67%,15,88.24%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+214777,Pennsylvania State University-Main Campus,Penn State,40.79833,-77.86,0,-20,University Park,Pennsylvania,public,https://www.psu.edu,Yes,Yes,6,9.75,4,50.00%,4,80.00%,6,100.00%,5.5,91.67%,15.5,91.18%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+145637,University of Illinois Urbana-Champaign,UIUC,40.11056,-88.22833,0,-20,Champaign,Illinois,public,https://illinois.edu,Yes,No,20,22.5,,,4.5,90.00%,5,83.33%,5.5,91.67%,15,88.24%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+170976,University of Michigan-Ann Arbor,UM,42.276944,-83.738056,0,-20,Ann Arbor,Michigan,public,https://umich.edu,Yes,No,12.25,15.25,,,4.5,90.00%,6,100.00%,4,66.67%,14.5,85.29%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+215293,University of Pittsburgh-Pittsburgh Campus,Pitt,40.4446,-79.9533,0,-20,Pittsburgh,Pennsylvania,public,https://www.pitt.edu,Yes,Yes,6,9.75,6,75.00%,5,100.00%,3.5,58.33%,5.5,91.67%,14,82.35%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+240444,University of Wisconsin-Madison,UW-Madison,43.0753,-89.4042,0,-20,Madison,Wisconsin,public,https://www.wisc.edu,Yes,Yes,11.5,4.75,4.5,56.25%,5,100.00%,5,83.33%,5.5,91.67%,15.5,91.18%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+216339,Temple University,Temple,39.981389,-75.154444,0,-15,Philadelphia,Pennsylvania,public,https://www.temple.edu,Yes,No,6,9.75,,,2.5,50.00%,6,100.00%,0.5,8.33%,9,52.94%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+169716,University of Detroit Mercy,UDM,42.414167,-83.135833,0,20,Detroit,Michigan,private,https://www.udmercy.edu,Yes,Yes,12.25,15.25,6.5,72.22%,4,80.00%,5.5,91.67%,2,33.33%,11.5,67.65%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+172699,Western Michigan University,WMU,42.28333,-85.61389,0,-15,Kalamazoo,Michigan,public,https://wmich.edu,Yes,No,12.25,15.25,6,66.67%,4,80.00%,1,16.67%,4,66.67%,9,52.94%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+213543,Lehigh University,Lehigh,40.6075,-75.378056,0,20,Bethlehem,Pennsylvania,private,https://www.lehigh.edu,Yes,No,6,9.75,7.5,83.33%,4.5,90.00%,5,83.33%,0.5,8.33%,10,58.82%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+145813,Illinois State University,ISU,40.510761,-88.993461,0,-15,Normal,Illinois,public,https://illinoisstate.edu,Yes,Yes,20,22.5,5.5,61.11%,3.5,70.00%,5.5,91.67%,1,16.67%,10,58.82%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+240277,University of Wisconsin-Green Bay,UW-Green Bay,44.533,-87.9228,0,-15,Green Bay,Wisconsin,public,https://www.uwgb.edu,No,Yes,11.5,4.75,6.5,72.22%,4,80.00%,4.5,75.00%,1.5,25.00%,10,58.82%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+243780,Purdue University-Main Campus,Purdue,40.4237,-86.9212,0,-15,West Lafayette,Indiana,public,https://www.purdue.edu,Yes,No,0.75,-8.5,6,66.67%,4,80.00%,5,83.33%,1.5,25.00%,10.5,61.76%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+151351,Indiana University-Bloomington,IU Bloomington,39.1721,-86.5202,0,18,Bloomington,Indiana,public,https://bloomington.iu.edu,Yes,Yes,0.75,-8.5,7,77.78%,4.5,90.00%,2.5,41.67%,1,16.67%,8,47.06%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+204680,Ohio State University at Mansfield,OSU Mansfield,40.7936,-82.5736,0,-18,Mansfield,Ohio,public,https://osu.edu,No,Yes,3.75,-5,1.8,20.00%,0.5,10.00%,6,100.00%,6,100.00%,12.5,73.53%,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+000000,Cleveland,Cleveland (5),41.478138,-81.679486,0,-15,Cleveland,Ohio,public,https://www.cleveland.edu,Yes,Yes,3.75,-5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+000000,Cincinnati,Cincinnati (10),39.139902,-84.506446,0,-15,Cincinnati,Ohio,public,https://www.uc.edu,Yes,No,3.75,-5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+000000,Milwaukee,Milwaukee (10),43.063348,-87.966695,0,15,Milwaukee,Wisconsin,public,https://uwm.edu,Yes,Yes,11.5,4.75,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+000000,Chicago,Chicago (13),41.837551,-87.681844,0,-15,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
