@@ -443,7 +443,6 @@ if (!use_real_data) {
 
 
 ```{r category_cluster_bar, warning=FALSE, message=FALSE, echo=FALSE}
-
 school_data <- if (use_real_data) schools else schools_cities
 
 cat_colors <- c(
@@ -454,17 +453,39 @@ cat_colors <- c(
   "Housing & Facilities" = "#BDB2FF"
 )
 
+map_tier_rgba <- c(
+  "High Policy Score"     = "rgba(142, 147, 114, 0.22)",
+  "Medium Policy Score"   = "rgba(203, 226, 181, 0.30)",
+  "Fair Policy Score"     = "rgba(252, 225, 156, 0.32)",
+  "Low Policy Score"      = "rgba(243, 156, 79, 0.24)",
+  "Negative Policy Score" = "rgba(224, 122, 112, 0.22)"
+)
+
 available_cat_cols <- c(
   "Common App",
   intersect(c("Admissions Pct", "Identity Pct", "Resources Pct", "Housing and Facilities Pct"), names(school_data))
 )
 
-cluster_df <- school_data %>%
+# 1. Build ordered school-level metadata sorted alphabetically by state, then School Name Short
+school_meta <- school_data %>%
   filter(unitid_clean != "000000") %>%
+  left_join(state_scores %>% select(state, map_gi_tier), by = "state") %>%
+  arrange(state, `School Name Short`) %>%
   mutate(
-    school_ordered = fct_rev(factor(`School Name Short`)),
-    `Common App`   = if_else(uses_common_app, as.character(common_app_pct), NA_character_)
-  ) %>%
+    school_label = sprintf(
+      "<b>%s</b><br><span style='font-size:10px; color:#4A5568; font-weight:normal;'>%s, %s<br>MAP GI: %.1f | SO: %.1f</span>",
+      `School Name Short`,
+      city, state,
+      `State MAP GI Score`,
+      `State MAP SO Score`
+    ),
+    school_ordered = factor(school_label, levels = rev(unique(school_label))),
+    band_fill      = unname(map_tier_rgba[as.character(map_gi_tier)])
+  )
+
+# 2. Reshape into long format for clustered bars
+cluster_df <- school_meta %>%
+  mutate(`Common App` = if_else(uses_common_app, as.character(common_app_pct), NA_character_)) %>%
   pivot_longer(cols = all_of(available_cat_cols), names_to = "Category_Raw", values_to = "Pct_Raw") %>%
   mutate(
     Category = factor(
@@ -487,24 +508,45 @@ cluster_df <- school_data %>%
   ) %>%
   filter(!is.na(Pct_Num))
 
-n_schools     <- n_distinct(cluster_df$school_ordered)
+# Keep only schools with at least one valid bar and index y-positions (1 = bottom, N = top)
+active_schools <- school_meta %>%
+  filter(school_ordered %in% cluster_df$school_ordered) %>%
+  mutate(y_idx = rev(seq_len(n())))
+
+# Build state-tinted background shapes behind each school cluster
+state_band_shapes <- lapply(seq_len(nrow(active_schools)), function(i) {
+  list(
+    type      = "rect",
+    xref      = "paper",
+    yref      = "y",
+    x0        = 0,
+    x1        = 1,
+    y0        = active_schools$y_idx[i] - 0.48,
+    y1        = active_schools$y_idx[i] + 0.48,
+    fillcolor = active_schools$band_fill[i],
+    line      = list(width = 0),
+    layer     = "below"
+  )
+})
+
+n_schools     <- nrow(active_schools)
 n_cats        <- length(available_cat_cols)
 top_margin_px <- 115
 bot_margin_px <- 65
-chart_height  <- top_margin_px + bot_margin_px + (n_schools * ((n_cats * 21) + 13))
+chart_height  <- top_margin_px + bot_margin_px + (n_schools * ((n_cats * 22) + 14))
 
-dodge_cfg <- position_dodge2(width = 0.88, preserve = "single", padding = 0.04, reverse = TRUE)
+dodge_cfg <- position_dodge2(width = 0.86, preserve = "single", padding = 0.04, reverse = TRUE)
 
 p_cluster_bar <- ggplot(cluster_df, aes(x = Pct_Num, y = school_ordered, fill = Category, group = Category)) +
-  geom_col(aes(text = hover_lbl), position = dodge_cfg, width = 0.84, color = "#1E2229", linewidth = 0.3) +
+  geom_col(aes(text = hover_lbl), position = dodge_cfg, width = 0.82, color = "#1E2229", linewidth = 0.3) +
   geom_text(aes(x = 1.5, label = bar_label), position = dodge_cfg, size = 3.1, fontface = "bold", color = "#1E2229") +
   scale_fill_manual(values = cat_colors) +
   scale_x_continuous(limits = c(0, 105), breaks = seq(0, 100, by = 20), labels = scales::label_percent(scale = 1), expand = c(0.01, 0)) +
   labs(x = "Category Score (%)", y = NULL) +
   theme_minimal(base_size = 12) +
   theme(
-    panel.grid.major.y = element_line(color = "#CBD5E1", linewidth = 0.7),
-    panel.grid.major.x = element_line(color = "#E2E8F0", linetype = "dashed"),
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_line(color = "rgba(30, 34, 41, 0.14)", linetype = "dashed"),
     panel.grid.minor   = element_blank(),
     axis.text.y        = element_text(face = "bold", size = 11, color = "#1E2229"),
     axis.text.x        = element_text(size = 9.5, color = "#4A5568"),
@@ -523,6 +565,7 @@ p_cluster_plotly %>%
   layout(
     autosize = TRUE,
     height   = chart_height,
+    shapes   = state_band_shapes,
     xaxis    = list(title = list(text = "<b>Category Score (%)</b>", standoff = 8)),
     title    = list(text = "<b>Institutional Score Breakdown by Category</b>", x = 0.5, y = title_y_norm, yref = "paper", xanchor = "center", yanchor = "top", font = list(size = 14, color = "#1E2229")),
     margin   = list(t = top_margin_px, l = 155, r = 30, b = bot_margin_px, autoexpand = TRUE),
