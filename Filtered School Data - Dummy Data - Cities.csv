@@ -29,10 +29,10 @@ unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,sta
 147776,Northeastern Illinois University,NEIU,41.98,-87.718,0,-15,Chicago,Illinois,public,https://www.neiu.edu,Yes,Yes,20,22.5,5.5,61.11%,3.5,70.00%,5.5,91.67%,1.5,25.00%,10.5,61.76%
 144281,Columbia College Chicago,Columbia Chicago,41.8742,-87.6245,15,-2,Chicago,Illinois,private,https://www.colum.edu,Yes,Yes,20,22.5,6,66.67%,4.5,90.00%,5.5,91.67%,3.5,58.33%,13.5,79.41%
 144166,City Colleges of Chicago-Malcolm X College,Malcolm X College,41.8777,-87.6746,-5,0,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,3.5,38.89%,2.5,50.00%,0.5,8.33%,3,50.00%,6,35.29%
-144218,City Colleges of Chicago-Wilbur Wright College,Wilbur Wright College,41.9593,-87.7867,0,-20,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,4,44.44%,3,60.00%,2.5,41.67%,3.5,58.33%,9,52.94%
-144184,City Colleges of Chicago-Harry S Truman College,Harry S Truman College,41.9652,-87.6589,13,0,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,3,33.33%,2,40.00%,5,83.33%,2,33.33%,9,52.94%
-144209,City Colleges of Chicago-Harold Washington College,Harold Washington College,41.8856,-87.6263,0,15,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,5,55.56%,3.5,70.00%,5.5,91.67%,4,66.67%,13,76.47%
-144193,City Colleges of Chicago-Richard J Daley College,Richard J Daley College,41.7565,-87.7219,0,-20,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,2.5,27.78%,1.5,30.00%,0,0.00%,5,83.33%,6.5,38.24%
+144218,City Colleges of Chicago-Wilbur Wright College,Wright College,41.9593,-87.7867,0,-20,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,4,44.44%,3,60.00%,2.5,41.67%,3.5,58.33%,9,52.94%
+144184,City Colleges of Chicago-Harry S Truman College,Truman College,41.9652,-87.6589,13,0,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,3,33.33%,2,40.00%,5,83.33%,2,33.33%,9,52.94%
+144209,City Colleges of Chicago-Harold Washington College,Harold Washington,41.8856,-87.6263,0,15,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,5,55.56%,3.5,70.00%,5.5,91.67%,4,66.67%,13,76.47%
+144193,City Colleges of Chicago-Richard J Daley College,Daley College,41.7565,-87.7219,0,-20,Chicago,Illinois,public,https://www.ccc.edu,No,Yes,20,22.5,2.5,27.78%,1.5,30.00%,0,0.00%,5,83.33%,6.5,38.24%
 202134,Cleveland State University,CSU,41.5017,-81.6752,0,15,Cleveland,Ohio,public,https://www.csuohio.edu,Yes,Yes,3.75,-5,5.5,61.11%,4,80.00%,4,66.67%,4,66.67%,12,70.59%
 202356,Cuyahoga Community College District,Tri-C,41.4912,-81.668,0,-18,Cleveland,Ohio,public,https://www.tri-c.edu,No,Yes,3.75,-5,2,22.22%,2.5,50.00%,3.5,58.33%,2,33.33%,8,47.06%
 203368,John Carroll University,JCU,41.4889,-81.5331,0,-18,University Heights,Ohio,private,https://www.jcu.edu,Yes,No,3.75,-5,6.5,72.22%,1.5,30.00%,4.5,75.00%,6,100.00%,12,70.59%
@@ -48,7 +48,7 @@ unitid,School Name,School Name Short,Latitude,Longitude,nudge_x,nudge_y,city,sta
 202912,Good Samaritan College of Nursing and Health Science,Good Samaritan,39.1399,-84.5216,-6,0,Cincinnati,Ohio,private,https://gscollege.edu,No,Yes,3.75,-5,5.5,61.11%,1,20.00%,4.5,75.00%,3.5,58.33%,9,52.94%
 204200,Mount St. Joseph University,MSJ,39.0959,-84.6391,0,-15,Cincinnati,Ohio,private,https://www.msj.edu,Yes,Yes,3.75,-5,6.5,72.22%,4.5,90.00%,0.5,8.33%,4.5,75.00%,9.5,55.88%
 206622,Xavier University,Xavier,39.1489,-84.4737,5,0,Cincinnati,Ohio,private,https://www.xavier.edu,Yes,Yes,3.75,-6,7,77.78%,4.5,90.00%,1.5,25.00%,5.5,91.67%,11.5,67.65%
-499398,Arizona College of Nursing-Cincinnati,Arizona College Cincinnati,39.2815,-84.3652,-6,0,Cincinnati,Ohio,private,https://www.arizonacollege.edu,No,Yes,3.75,-5,4.5,50.00%,3,60.00%,4,66.67%,3.5,58.33%,10.5,61.76%
+499398,Arizona College of Nursing-Cincinnati,AZ College Cincinnati,39.2815,-84.3652,-6,0,Cincinnati,Ohio,private,https://www.arizonacollege.edu,No,Yes,3.75,-5,4.5,50.00%,3,60.00%,4,66.67%,3.5,58.33%,10.5,61.76%
 238193,Alverno College,Alverno,42.983,-87.9675,0,-15,Milwaukee,Wisconsin,private,https://www.alverno.edu,Yes,Yes,11.5,4.75,6,66.67%,4,80.00%,2,33.33%,2,33.33%,8,47.06%
 239105,Marquette University,Marquette,43.039,-87.928,-4,0,Milwaukee,Wisconsin,private,https://www.marquette.edu,Yes,Yes,11.5,4.75,7,77.78%,4.5,90.00%,6,100.00%,4,66.67%,14.5,85.29%
 239169,Medical College of Wisconsin,MCW,43.0442,-88.0215,0,15,Milwaukee,Wisconsin,private,https://www.mcw.edu,No,Yes,11.5,4.75,5,55.56%,3.5,70.00%,4.5,75.00%,2.5,41.67%,10.5,61.76%

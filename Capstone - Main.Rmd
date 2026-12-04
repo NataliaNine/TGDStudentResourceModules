@@ -81,14 +81,18 @@ output:
     margin-bottom: 0;
   }
 
-  /* Frame the interactive Plotly map in a matching white card */
+/* Frame the interactive Plotly map/charts in a matching white card */
   .plotly.html-widget {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100%;
+    overflow: hidden;
     background-color: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 10px;
     padding: 12px;
     box-shadow: 0 2px 10px rgba(30, 34, 41, 0.05);
-    margin: 0 auto;
+    margin: 0 auto 24px auto;
   }
 </style>
 
@@ -107,7 +111,8 @@ options(tigris_use_cache = TRUE)
 ```
 
 ```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
-use_real_data <- FALSE
+# Switches between real dataset and dummy dataset that shows more features. 
+use_real_data <- TRUE
 region_map_title <- "<b>Target Institutions, TGD Inclusion and Support Indicators, and MAP State Policy Scores</b>"
 pastel_rainbow_colors <- c("#FFADAD", "#FFD6A5", "#FDFFB6", "#CAFFBF", "#A0C4FF", "#BDB2FF")
 color_control_field <- "Identity Pct"
@@ -198,32 +203,32 @@ load_school_data <- function(filepath) {
       allows_direct    = str_to_lower(trimws(`Direct App Allowed`)) == "yes" & !is.na(Admissions),
       common_app_line  = if_else(
         uses_common_app,
-        paste0("Common App Score (%): ", sprintf("%.2f", common_app_score), " (", common_app_pct, ")<br>"),
+        paste0("Common App Score (%): ", sprintf("%.1f", common_app_score), " (", common_app_pct, ")<br>"),
         ""
       ),
       direct_app_line  = if_else(
         allows_direct,
-        paste0("Direct Admissions Score (%): ", sprintf("%.2f", Admissions), " (", `Admissions Pct`, ")<br>"),
+        paste0("Direct Admissions Score (%): ", sprintf("%.1f", Admissions), " (", `Admissions Pct`, ")<br>"),
         ""
       ),
       resources_line = if ("Resources" %in% names(.)) {
         if_else(
           !is.na(Resources),
-          paste0("Resources Score (%): ", sprintf("%.2f", as.numeric(Resources)), " (", `Resources Pct`, ")<br>"),
+          paste0("Resources Score (%): ", sprintf("%.1f", as.numeric(Resources)), " (", `Resources Pct`, ")<br>"),
           ""
         )
       } else "",
       housing_and_fac_line = if ("Housing and Facilities" %in% names(.)) {
         if_else(
           !is.na(`Housing and Facilities`),
-          paste0("Housing and Facilities Score (%): ", sprintf("%.2f", as.numeric(`Housing and Facilities`)), " (", `Housing and Facilities Pct`, ")<br>"),
+          paste0("Housing and Facilities Score (%): ", sprintf("%.1f", as.numeric(`Housing and Facilities`)), " (", `Housing and Facilities Pct`, ")<br>"),
           ""
         )
       } else "",
       campus_line = if ("Campus" %in% names(.)) {
         if_else(
           !is.na(Campus),
-          paste0("Overall Campus Score (%): ", sprintf("%.2f", as.numeric(Campus)), " (", `Campus Pct`, ")<br>"),
+          paste0("Overall Campus Score (%): ", sprintf("%.1f", as.numeric(Campus)), " (", `Campus Pct`, ")<br>"),
           ""
         )
       } else "",
@@ -262,12 +267,12 @@ load_school_data <- function(filepath) {
           common_app_line,
           "Direct App Allowed: ", `Direct App Allowed`, "<br>",
           direct_app_line,
-          "Identity Score (%): ", sprintf("%.2f", Identity), " (", `Identity Pct`, ")<br>",
+          "Identity Management Score (%): ", sprintf("%.1f", Identity), " (", `Identity Pct`, ")<br>",
           resources_line,
           housing_and_fac_line,
           campus_line,
-          "State MAP GI Score: ", sprintf("%.2f", `State MAP GI Score`), "<br>",
-          "State MAP SO Score: ", sprintf("%.2f", `State MAP SO Score`)
+          "State MAP GI Score: ", sprintf("%.1f", `State MAP GI Score`), "<br>",
+          "State MAP SO Score: ", sprintf("%.1f", `State MAP SO Score`)
         )
       }
     ) %>%
@@ -426,7 +431,7 @@ map_sf <- ggplot() +
   )
 
 # Convert to plotly
-p_interactive <- ggplotly(map_sf, tooltip = "text", width = 950, height = 600)
+p_interactive <- ggplotly(map_sf, tooltip = "text", width = 1045, height = 660)
 
 skip_traces <- which(vapply(p_interactive$x$data, function(tr) {
   is_polygon <- identical(tr$fill, "toself")
@@ -438,11 +443,11 @@ skip_traces <- which(vapply(p_interactive$x$data, function(tr) {
 
 for (i in seq_along(p_interactive$x$data)) {
   if (!is.null(p_interactive$x$data[[i]]$marker$colorbar)) {
-    p_interactive$x$data[[i]]$marker$colorbar$x <- 0.8  # color bar x placement, smaller moves left
-    p_interactive$x$data[[i]]$marker$colorbar$y <- 0.91  # color bar y placement, smaller moves down
+    p_interactive$x$data[[i]]$marker$colorbar$x       <- 0.69  # Shifted left by 0.11 from 0.80
+    p_interactive$x$data[[i]]$marker$colorbar$y       <- 0.91
     p_interactive$x$data[[i]]$marker$colorbar$xanchor <- "left"
     p_interactive$x$data[[i]]$marker$colorbar$yanchor <- "top"
-    p_interactive$x$data[[i]]$marker$colorbar$len <- 0.45
+    p_interactive$x$data[[i]]$marker$colorbar$len     <- 0.45
   }
 }
 
@@ -469,17 +474,17 @@ p_interactive$x$layout$annotations <- c(
 p_interactive %>%
   style(hoverinfo = "skip", traces = skip_traces) %>%
   layout(
-    xaxis = list(domain = c(0, 0.92)),
+    xaxis = list(domain = c(0, 0.72)),  # Anchors map states flush against the left side
     title = list(
       text = region_map_title,
       x = 0.5,
       xanchor = "center",
       font = list(size = 14)
     ),
-    margin = list(t = 55, l = 20, r = 40, b = 20),
+    margin = list(t = 55, l = 0, r = 20, b = 15),
     legend = list(
       title = list(text = "<b>MAP State Gender<br>Identity Policy Score</b>"),
-      x = 0.60,
+      x = 0.48,  # Shifted left by 0.12 from 0.60 (gives "Negative Policy Score" full clearance)
       y = 0.90,
       xanchor = "left",
       yanchor = "top"
@@ -728,4 +733,199 @@ if (!use_real_data) {
   cat("\n\n### Cincinnati Metro Area {#cincinnati_map}\n\n")
   build_city_map("Cincinnati", buffer_miles = 3, height=500)
 }
+```
+
+
+```{r category_cluster_bar, warning=FALSE, message=FALSE, echo=FALSE}
+
+if (use_real_data) {
+  school_data <- schools
+} else {
+  school_data <- schools_cities
+}
+
+# 1. Dynamically detect which category percentage columns exist in the loaded dataset
+available_cat_cols <- intersect(
+  c("Common App", "Admissions Pct", "Identity Pct", "Resources Pct", "Housing and Facilities Pct"),
+  c("Common App", names(school_data))
+)
+
+# 2. Reshape into long format (excluding 000000 city cluster markers)
+cluster_df <- school_data %>%
+  filter(unitid_clean != "000000") %>%
+  mutate(
+    school_ordered = fct_rev(factor(`School Name Short`)),
+    `Common App`   = if_else(uses_common_app, as.character(common_app_pct), NA_character_)
+  ) %>%
+  select(
+    school_ordered,
+    `School Name`,
+    `Direct App Allowed`,
+    common_app, city, state,
+    all_of(available_cat_cols)
+  ) %>%
+  pivot_longer(
+    cols      = all_of(available_cat_cols),
+    names_to  = "Category_Raw",
+    values_to = "Pct_Raw"
+  ) %>%
+  mutate(
+    Category = recode(
+      Category_Raw,
+      "Common App"                 = "Common App",
+      "Admissions Pct"             = "Admissions (Direct)",
+      "Identity Pct"               = "Identity Management",
+      "Resources Pct"              = "Campus Resources",
+      "Housing and Facilities Pct" = "Housing & Facilities"
+    ),
+    Category = factor(
+      Category,
+      levels = c(
+        "Common App",
+        "Admissions (Direct)",
+        "Identity Management",
+        "Campus Resources",
+        "Housing & Facilities"
+      )
+    ),
+    Pct_Num = parse_number(as.character(Pct_Raw)),
+    bar_label = paste0(Category, " (", sprintf("%.1f%%", Pct_Num), ")"),
+    hover_lbl = paste0(
+      "<b>", `School Name`, "</b><br>",
+      city, ", ", state,"<br>",
+      "Category: <b>", Category, "</b><br>",
+      "Score: <b>", sprintf("%.1f%%", Pct_Num), "</b>"
+    )
+  ) %>%
+  filter(!is.na(Pct_Num))
+
+# 3. Dynamically calculate vertical height from school count & category count
+n_schools     <- n_distinct(cluster_df$school_ordered)
+n_cats        <- length(available_cat_cols)
+px_per_bar    <- 21    # Desired pixel height per individual bar 
+cluster_pad   <- 13    # Vertical breathing room between school clusters
+top_margin_px <- 115   # Fixed space for title + legend
+bot_margin_px <- 65    # Fixed space for x-axis ticks & title
+
+chart_height <- top_margin_px + bot_margin_px +
+  (n_schools * ((n_cats * px_per_bar) + cluster_pad))
+
+# 4. Build horizontal clustered bar chart
+dodge_cfg <- position_dodge2(
+  width    = 0.88,
+  preserve = "single",
+  padding  = 0.04,
+  reverse  = TRUE
+)
+
+p_cluster_bar <- ggplot(
+  cluster_df,
+  aes(x = Pct_Num, y = school_ordered, fill = Category, group = Category)
+) +
+  geom_col(
+    aes(text = hover_lbl),
+    position  = dodge_cfg,
+    width     = 0.84,
+    color     = "#1E2229",
+    linewidth = 0.3
+  ) +
+  geom_text(
+    aes(x = 1.5, label = bar_label),
+    position = dodge_cfg,
+    hjust    = 0,
+    size     = 3.1,
+    fontface = "bold",
+    color    = "#1E2229"
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Common App"           = "#CAFFBF", # Pastel Mint Green
+      "Admissions (Direct)"  = "#5BCEFA", # Trans Flag Sky Blue
+      "Identity Management"  = "#F5A9B8", # Trans Flag Soft Pink
+      "Campus Resources"     = "#A0C4FF", # Pastel Periwinkle
+      "Housing & Facilities" = "#BDB2FF"  # Pastel Lavender
+    ),
+    breaks = c(
+      "Common App",
+      "Admissions (Direct)",
+      "Identity Management",
+      "Campus Resources",
+      "Housing & Facilities"
+    ),
+    name = "Evaluation Category"
+  ) +
+  scale_x_continuous(
+    limits = c(0, 105),
+    breaks = seq(0, 100, by = 20),
+    labels = scales::label_percent(scale = 1),
+    expand = c(0.01, 0)
+  ) +
+  labs(
+    title = "Institutional Score Breakdown by Category",
+    x     = "Category Score (%)",
+    y     = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title         = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 12)),
+    panel.grid.major.y = element_line(color = "#CBD5E1", linewidth = 0.7),
+    panel.grid.major.x = element_line(color = "#E2E8F0", linetype = "dashed"),
+    panel.grid.minor   = element_blank(),
+    axis.text.y        = element_text(face = "bold", size = 11, color = "#1E2229"),
+    axis.text.x        = element_text(size = 9.5, color = "#4A5568"),
+    axis.title.x       = element_text(face = "bold", size = 10, color = "#2D3748", margin = margin(t = 8)),
+    legend.position    = "top"
+  )
+
+# 5. Convert to interactive Plotly widget with responsive width & dynamic height
+p_cluster_plotly <- ggplotly(p_cluster_bar, tooltip = "text", height = chart_height)
+
+text_traces <- which(vapply(p_cluster_plotly$x$data, function(tr) {
+  identical(tr$mode, "text")
+}, logical(1)))
+
+# Convert fixed pixel offsets into normalized [0, 1] y-coordinates so header spacing never drifts
+plot_area_px <- chart_height - top_margin_px - bot_margin_px
+title_y_norm <- 1 + ((top_margin_px - 22) / plot_area_px)
+legend_y_norm <- 1 + (14 / plot_area_px)
+
+p_cluster_plotly %>%
+  style(
+    hoverinfo    = "skip",
+    textposition = "middle right",
+    traces       = text_traces
+  ) %>%
+  layout(
+    autosize = TRUE,
+    height   = chart_height,
+    title = list(
+      text    = "<b>Institutional Score Breakdown by Category</b>",
+      x       = 0.5,
+      y       = title_y_norm,
+      yref    = "paper",
+      xanchor = "center",
+      yanchor = "top",
+      font    = list(size = 14, color = "#1E2229")
+    ),
+    margin = list(t = top_margin_px, l = 155, r = 30, b = bot_margin_px, autoexpand = TRUE),
+    legend = list(
+      orientation = "h",
+      traceorder  = "normal",
+      x           = 0.45,
+      y           = legend_y_norm,
+      yref        = "paper",
+      xanchor     = "center",
+      yanchor     = "bottom",
+      font        = list(size = 10.5, color = "#1E2229"),
+      itemwidth   = 20,
+      entrywidth  = 0,
+      title       = list(text = "")
+    ),
+    hoverlabel = list(
+      bgcolor     = "white",
+      bordercolor = "#1E2229",
+      font        = list(size = 12, color = "#1E2229")
+    )
+  ) %>%
+  config(responsive = TRUE)
 ```
