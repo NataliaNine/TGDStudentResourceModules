@@ -1,0 +1,182 @@
+---
+title: "Week 3 Application Assignment"
+author: "Natalia Croomhill"
+date: "November 19, 2026"
+output: pdf_document
+---
+
+```{r library, warning=FALSE, message=FALSE, include=FALSE}
+library(tidyverse)
+library(maps)
+library(mapproj)
+```
+
+```{r data, message=FALSE}
+# Data from:
+# https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-total.html
+
+# Reading in Census Data
+census <- read_csv("co-est2024-alldata.csv")
+
+# Step 1 - Filter just YOURSTATE. Careful with capitalization.
+il_census <- census %>% 
+  filter(STNAME == "Illinois")
+
+# Step 2 - Remove the word County because the names must match exactly.
+il_census$CTYNAME <- str_remove_all(il_census$CTYNAME, " County")
+
+# Step 3 - Convert the county names to lowercase because the names must match exactly.
+il_census$CTYNAME <- tolower(il_census$CTYNAME)
+
+# Step 4 - Remove periods from observations.
+il_census$CTYNAME <- gsub("\\.", "", il_census$CTYNAME)
+
+# Step 5 - Remove the observation for your full state, since it is not a county.
+il_census <- il_census %>% 
+  filter(CTYNAME != "illinois")
+
+# Step 6 - Get YOURSTATE county shapes.
+il_shape <- map_data("county", "illinois")
+
+# Step 7 - Combine data with shapes.
+il_census_map <- left_join(
+  il_shape,
+  il_census,
+  by = join_by(subregion == CTYNAME)
+)
+
+# Extra stuff from Natalia
+
+# Cook County vastly overshadows the growth numbers for the rest of the state, 
+# lets convert it to percentages and add more colors to the gradient
+
+# Step 8 - Calculate 2024 percentage change and bin into discrete levels
+il_census_map <- il_census_map %>%
+  mutate(
+    pct_change_2024 = (NPOPCHG2024 / POPESTIMATE2023) * 100,
+    change_level = fct_rev(cut(
+      pct_change_2024,
+      breaks = c(-Inf, -1.0, -0.5, 0, 0.5, 1.0, Inf),
+      labels = c(
+        "Less than -1.0%",
+        "-1.0% to -0.5%",
+        "-0.5% to 0.0%",
+        "0.0% to +0.5%",
+        "+0.5% to +1.0%",
+        "Greater than +1.0%"))
+    )
+  )
+```
+
+```{r}
+# Map it!
+
+# map1 - Assign the map data created above to ggplot.
+map1 <- ggplot(data = il_census_map)
+
+# map2 - Assign the x, y, and fill variables.
+map2 <- map1 + geom_polygon(
+  aes(x = long, y = lat, fill = change_level, group = group),
+  linewidth = 0.3,
+  color = "white"
+)
+
+# map3 - Fix the curves of the map so it fits a single state better.
+map3 <- map2 + coord_map("polyconic")
+
+# map4 - Find the coordinates for your state's capital.
+labs <- tibble(
+  long = c(-89.6437),
+  lat = c(39.8017),
+  names = c("Springfield")
+)
+
+chicago <- tibble(
+  long = c(-87.6298),
+  lat = c(41.8781),
+  names = c("Chicago")
+)
+
+map4 <- map3 +
+  labs(
+    title = "2024 Population Change by County",
+    subtitle = "Illinois",
+    fill = "Population Change (%)"
+  )
+
+# map5 - Remove the grid.
+map5 <- map4 + theme_void()
+
+# map6 - Put the state capital and Chicago on the map.
+map6 <- map5 +
+  geom_point(
+    data = labs,
+    aes(x = long, y = lat),
+    shape = 23,
+    color = "black",
+    fill = "blue",
+    size = 4
+  ) +
+  geom_label(
+    data = labs,
+    aes(x = long, y = lat, label = names),
+    size = 4,
+    color = "white",
+    fill = "black",
+    linewidth = 0.3,
+    hjust = 0.5,
+    nudge_y = -0.3
+  ) +
+  geom_point(
+    data = chicago,
+    aes(x = long, y = lat),
+    shape = 21,
+    color = "black",
+    fill = "white",
+    size = 3.5
+  ) +
+  geom_label(
+    data = chicago,
+    aes(x = long, y = lat, label = names),
+    size = 3.5,
+    color = "white",
+    fill = "black",
+    linewidth = 0.3,
+    hjust = 1,
+    nudge_x = -0.2
+  )
+
+
+# map7 - Adjust the colors on the map based on population change values.
+map7 <- map6 +
+  scale_fill_manual(
+    values = c(
+      "Less than -1.0%"    = "#BDB2FF", # Pastel Lavender / Violet (Lowest)
+      "-1.0% to -0.5%"     = "#A0C4FF", # Pastel Sky Blue
+      "-0.5% to 0.0%"      = "#CAFFBF", # Pastel Mint Green
+      "0.0% to +0.5%"      = "#FDFFB6", # Pastel Butter Yellow
+      "+0.5% to +1.0%"     = "#FFD6A5", # Pastel Peach / Orange
+      "Greater than +1.0%" = "#FFADAD"  # Pastel Coral / Red (Highest)
+    ),
+    na.value = "grey90",
+    drop = FALSE
+  )
+
+# map8 - Added the color legend back because it looks nice.
+map8 <- map7 + 
+  guides(
+    fill = guide_legend(
+      override.aes = list(color = "grey40", linewidth = 0.2)
+    )
+  ) +
+  theme(
+    legend.position = "right",
+    legend.key.size = unit(0.45, "cm"),
+    legend.title = element_text(face = "bold", size = 10),
+    legend.text = element_text(size = 9)
+  )
+# Print the final map
+map8
+```
+
+Initially, the data for Illinois on 2024 population change per county, when scaled with R, skewed everything except the Chicago area of Cook county and surrounding counties towards little change. I looked at the data and decided that measuring the relative change per county would make more sense and look more interesting. We can see that the northeast corner of the state, in the general Chicago region, is experiencing growth at a faster rate than most other areas. The westernmost counties and the southeastern counties are showing the most relative population decline. The center of the state, near the capital of Springfield, experienced a minimal rate of population change.  

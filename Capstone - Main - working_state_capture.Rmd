@@ -1,0 +1,931 @@
+---
+title: "Institutional Signaling of Support and Inclusion for TGD Students Visualization"
+author: "Natalia Croomhill"
+date: "November 30, 2026"
+output:
+  html_document:
+    theme:
+      version: 5
+      bg: "#FAFAFC"
+      fg: "#1E2229"
+      primary: "#5BCEFA"
+      base_font:
+        google: "Inter"
+      heading_font:
+        google: "Plus Jakarta Sans"
+---
+
+<style>
+  /* Full-width page container polish */
+  .main-container {
+    max-width: 1040px !important;
+    padding-top: 24px;
+    padding-bottom: 40px;
+  }
+
+  /* Styled header card with transgender flag top accent stripe */
+  #header {
+    background: linear-gradient(135deg, #F4FAFE 0%, #FFFFFF 50%, #FFF5F7 100%);
+    border: 1px solid #E2E8F0;
+    border-top: 6px solid transparent;
+    border-image: linear-gradient(
+      90deg,
+      #5BCEFA 0%,
+      #5BCEFA 20%,
+      #F5A9B8 20%,
+      #F5A9B8 40%,
+      #FFFFFF 40%,
+      #FFFFFF 60%,
+      #F5A9B8 60%,
+      #F5A9B8 80%,
+      #5BCEFA 80%,
+      #5BCEFA 100%
+    ) 1;
+    border-radius: 0 0 10px 10px;
+    padding: 24px 28px 20px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 10px rgba(30, 34, 41, 0.05);
+  }
+
+  /* Title & subtitle typography */
+  #header h1.title {
+    font-weight: 700;
+    font-size: 1.75rem;
+    color: #1E2229;
+    margin-top: 0;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+
+  #header h3.subtitle {
+    font-weight: 400;
+    font-size: 1.05rem;
+    color: #4A5568;
+    margin-top: 0;
+    margin-bottom: 14px;
+  }
+
+  /* Author & Date inline badge styling */
+  #header h4.author,
+  #header h4.date {
+    display: inline-block;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #2D3748;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+    padding: 4px 12px;
+    margin-right: 8px;
+    margin-top: 4px;
+    margin-bottom: 0;
+  }
+
+/* Frame the interactive Plotly map/charts in a matching white card */
+  .plotly.html-widget {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100%;
+    overflow: hidden;
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 2px 10px rgba(30, 34, 41, 0.05);
+    margin: 0 auto 24px auto;
+  }
+</style>
+
+```{r library, warning=FALSE, message=FALSE, echo=FALSE}
+library(tidyverse)
+library(sf)
+library(tigris)
+library(plotly)
+library(gglgbtq)
+
+# Retrieve the 3-color Transgender flag palette (light blue, light pink, white)
+#palette_lgbtq("transgender")
+
+# Cache Census shapefiles locally so repeated runs are instant
+options(tigris_use_cache = TRUE)
+```
+
+```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
+# Switches between real dataset and dummy dataset that shows more features. 
+use_real_data <- TRUE
+region_map_title <- "<b>Target Institutions, TGD Inclusion and Support Indicators, and MAP State Policy Scores</b>"
+pastel_rainbow_colors <- c("#FFADAD", "#FFD6A5", "#FDFFB6", "#CAFFBF", "#A0C4FF", "#BDB2FF")
+color_control_field <- "Identity Pct"
+
+filename_realdata_2cat <- "Filtered School Data - 2 Category.csv"
+filename_realdata <- "Filtered School Data - 4 Category.csv"
+filename_dummy_national <- "Filtered School Data - Dummy Data.csv"
+filename_dummy_cities <- "Filtered School Data - Dummy Data - Cities.csv"
+
+# 1. Pure data helper: returns a clean character vector of school names
+get_city_schools <- function(target_city, target_state, data = schools_cities) {
+  data %>%
+    filter(
+      str_to_lower(trimws(city))  == str_to_lower(trimws(target_city)),
+      str_to_lower(trimws(state)) == str_to_lower(trimws(target_state))
+    ) %>%
+    pull(`School Name`)
+}
+
+# 2. Extract MAX_SCORES row into a standalone object holding each category's maximum score
+extract_max_scores <- function(filepath) {
+  raw_df <- read_csv(filepath, show_col_types = FALSE)
+
+  max_row <- raw_df %>%
+    filter(trimws(`School Name`) == "MAX_SCORES") %>%
+    slice_head(n = 1)
+
+  if (nrow(max_row) == 0) {
+    stop(paste("MAX_SCORES row not found in:", filepath))
+  }
+
+  list(
+    admissions             = as.numeric(max_row$Admissions),
+    identity               = as.numeric(max_row$Identity),
+    resources              = as.numeric(max_row$Resources),
+    housing_and_facilities = as.numeric(max_row$`Housing and Facilities`),
+    campus                 = as.numeric(max_row$Campus),
+    row                    = max_row
+  )
+}
+
+# 3. Extract Common App baseline row (falls back to hardcoded values if absent in dummy files)
+extract_common_app <- function(filepath, max_scores_obj) {
+  raw_df <- read_csv(filepath, show_col_types = FALSE)
+
+  ca_row <- raw_df %>%
+    filter(str_to_lower(trimws(`School Name`)) == "common app") %>%
+    slice_head(n = 1)
+
+  if (nrow(ca_row) > 0) {
+    score_val <- as.numeric(ca_row$Admissions)
+    pct_val   <- as.character(ca_row$`Admissions Pct`)
+    if (length(pct_val) == 0 || is.na(pct_val) || trimws(pct_val) == "") {
+      pct_val <- sprintf("%.2f%%", (score_val / max_scores_obj$admissions) * 100)
+    }
+    list(score = score_val, pct = pct_val)
+  } else {
+    list(
+      score = 5.5,
+      pct   = sprintf("%.2f%%", (5.5 / max_scores_obj$admissions) * 100)
+    )
+  }
+}
+
+# 4. Load institution rows only (excluding MAX_SCORES and Common App)
+load_school_data <- function(filepath) {
+  raw_df <- read_csv(filepath, show_col_types = FALSE)
+  color_control_field <- if ("Campus Pct" %in% names(raw_df)) "Campus Pct" else "Identity Pct"
+
+  raw_df %>%
+    filter(
+      !is.na(`School Name`),
+      !(trimws(`School Name`) %in% c("MAX_SCORES", "Common App"))
+    ) %>%
+    mutate(
+      unitid_clean     = str_pad(trimws(as.character(unitid)), width = 6, pad = "0"),
+      nudge_x          = replace_na(nudge_x, 0),
+      nudge_y          = replace_na(nudge_y, 0),
+      campus_pct_num = if ("Campus Pct" %in% names(.)) {
+        coalesce(
+          parse_number(as.character(`Campus Pct`)),
+          parse_number(as.character(`Identity Pct`))
+        )
+      } else {
+        parse_number(as.character(`Identity Pct`))
+      },
+      uses_common_app  = str_to_lower(trimws(common_app)) == "yes",
+      allows_direct    = str_to_lower(trimws(`Direct App Allowed`)) == "yes" & !is.na(Admissions),
+      common_app_line  = if_else(
+        uses_common_app,
+        paste0("Common App Score (%): ", sprintf("%.1f", common_app_score), " (", common_app_pct, ")<br>"),
+        ""
+      ),
+      direct_app_line  = if_else(
+        allows_direct,
+        paste0("Direct Admissions Score (%): ", sprintf("%.1f", Admissions), " (", `Admissions Pct`, ")<br>"),
+        ""
+      ),
+      resources_line = if ("Resources" %in% names(.)) {
+        if_else(
+          !is.na(Resources),
+          paste0("Resources Score (%): ", sprintf("%.1f", as.numeric(Resources)), " (", `Resources Pct`, ")<br>"),
+          ""
+        )
+      } else "",
+      housing_and_fac_line = if ("Housing and Facilities" %in% names(.)) {
+        if_else(
+          !is.na(`Housing and Facilities`),
+          paste0("Housing and Facilities Score (%): ", sprintf("%.1f", as.numeric(`Housing and Facilities`)), " (", `Housing and Facilities Pct`, ")<br>"),
+          ""
+        )
+      } else "",
+      campus_line = if ("Campus" %in% names(.)) {
+        if_else(
+          !is.na(Campus),
+          paste0("Overall Campus Score (%): ", sprintf("%.1f", as.numeric(Campus)), " (", `Campus Pct`, ")<br>"),
+          ""
+        )
+      } else "",
+      plot_score_num = if_else(
+        unitid_clean == "000000",
+        NA_real_,
+        parse_number(as.character(.data[[color_control_field]]))
+      ),
+      shift_x_px       = nudge_x,
+      shift_y_px       = nudge_y,
+      xanchor_val      = case_when(
+        nudge_x > 0 ~ "left",
+        nudge_x < 0 ~ "right",
+        TRUE        ~ "center"
+      )
+    ) %>%
+    rowwise() %>%
+    mutate(
+      hover_text = if (unitid_clean == "000000") { # City Info Indicator
+        city_list <- get_city_schools(city, state)
+        list_html <- if (length(city_list) > 0) {
+          paste0("<br>", paste0("• ", city_list, collapse = "<br>"))
+        } else {
+          "<br><i>No listed institutions</i>"
+        }
+        paste0(
+          "<b>", `School Name`, "</b><br>",
+          city, ", ", state,
+          list_html
+        )
+      } else {
+        paste0(
+          "<b>", `School Name`, "</b><br>",
+          city, ", ", state, "<br>",
+          "Common App: ", common_app, "<br>",
+          common_app_line,
+          "Direct App Allowed: ", `Direct App Allowed`, "<br>",
+          direct_app_line,
+          "Identity Management Score (%): ", sprintf("%.1f", Identity), " (", `Identity Pct`, ")<br>",
+          resources_line,
+          housing_and_fac_line,
+          campus_line,
+          "State MAP GI Score: ", sprintf("%.1f", `State MAP GI Score`), "<br>",
+          "State MAP SO Score: ", sprintf("%.1f", `State MAP SO Score`)
+        )
+      }
+    ) %>%
+    ungroup()
+}
+# Extract max_scores & Common App baseline from the active primary dataset
+active_filepath  <- if (use_real_data) filename_realdata else filename_dummy_national
+max_scores       <- extract_max_scores(active_filepath)
+common_app_info  <- extract_common_app(active_filepath, max_scores)
+common_app_score <- common_app_info$score
+common_app_pct   <- common_app_info$pct
+
+# Load institution datasets (MAX_SCORES and Common App rows excluded)
+if (use_real_data) {
+  schools        <- load_school_data(filename_realdata)
+  schools_cities <- schools
+} else {
+  schools_cities <- load_school_data(filename_dummy_cities)
+  schools        <- load_school_data(filename_dummy_national)
+}
+
+# Output verification table to the R console
+schools %>%
+  select(`School Name Short`, shift_x_px, shift_y_px, xanchor_val) %>%
+  print(n = Inf)
+
+# MAP Gender Identity Policy Score tier levels matching the MAP classification chart
+map_gi_levels <- c(
+  "High Policy Score",
+  "Medium Policy Score",
+  "Fair Policy Score",
+  "Low Policy Score",
+  "Negative Policy Score"
+)
+
+# Fallback State MAP GI Scores for regional context states not present in the CSV
+extra_state_scores <- tibble(
+  state = c("Indiana", "Ohio"),
+  `State MAP GI Score` = c(-5.00, -5.00)
+)
+
+# Extract one State MAP GI Score per state from the CSV, fill missing context states, and bin into tiers
+state_scores <- schools %>%
+  filter(!is.na(state)) %>%
+  group_by(state) %>%
+  slice_head(n = 1) %>%
+  ungroup() %>%
+  select(state, `State MAP GI Score`) %>%
+  bind_rows(extra_state_scores) %>%
+  distinct(state, .keep_all = TRUE) %>%
+  mutate(
+    map_gi_tier = factor(
+      case_when(
+        `State MAP GI Score` >= 20 ~ "High Policy Score",
+        `State MAP GI Score` >= 13 ~ "Medium Policy Score",
+        `State MAP GI Score` >= 7  ~ "Fair Policy Score",
+        `State MAP GI Score` >= 0  ~ "Low Policy Score",
+        TRUE                       ~ "Negative Policy Score"
+      ),
+      levels = map_gi_levels
+    )
+  )
+
+# Pull state list dynamically from CSV data + extra regional context states
+target_states <- unique(c(na.omit(schools$state), extra_state_scores$state))
+
+# Fetch simplified county and state boundaries from Census TIGER/Line (NAD83 / EPSG:4269)
+region_counties_sf <- counties(state = target_states, cb = TRUE, resolution = "20m", year = 2024)
+
+state_borders_sf <- states(cb = TRUE, resolution = "20m", year = 2024) %>%
+  filter(NAME %in% target_states) %>%
+  left_join(state_scores, by = c("NAME" = "state"))
+```
+
+```{r map, warning=FALSE, message=FALSE, echo=FALSE}
+# Map it!
+
+# State capitals & major cities - may or may not use in final product, if not used, delete this block
+# capitals <- tibble(
+#   long = c(-89.6437, -84.5555, -86.1581, -82.9988, -76.8867),
+#   lat = c(39.8017, 42.7325, 39.7684, 39.9612, 40.2732),
+#   names = c("Springfield", "Lansing", "Indianapolis", "Columbus", "Harrisburg")
+# )
+# 
+# major_cities <- tibble(
+#   long = c(-87.6298, -83.0458, -75.1652, -81.6944, -84.5120, -79.9959, -85.6681),
+#   lat = c(41.8781, 42.3314, 39.9526, 41.4993, 39.1031, 40.4406, 42.9634),
+#   names = c("Chicago", "Detroit", "Philadelphia", "Cleveland", "Cincinnati", "Pittsburgh", "Grand Rapids"),
+#   hjust = c(1, 0, 1, 0, 1, 0, 1),
+#   nudge_x = c(-0.18, 0.18, -0.18, 0.18, -0.18, 0.18, -0.18),
+#   nudge_y = c(0, 0.12, 0.12, -0.12, -0.05, 0.12, 0.08)
+# )
+
+# Do NOT call st_cast(state_borders_sf, "MULTIPOLYGON") — leave state_borders_sf as returned by states()
+
+# Build the map with geom_sf()
+map_sf <- ggplot() +
+  geom_sf(
+    data = state_borders_sf,
+    aes(fill = map_gi_tier),
+    color = "white",
+    linewidth = 0.65
+  ) +
+  scale_fill_manual(
+    values = c(
+      "High Policy Score"     = "#8E9372",
+      "Medium Policy Score"   = "#CBE2B5",
+      "Fair Policy Score"     = "#FCE19C",
+      "Low Policy Score"      = "#F39C4F",
+      "Negative Policy Score" = "#E07A70"
+    ),
+    na.value = "grey90",
+    drop = FALSE,
+    name = "MAP Gender Identity Policy Score"
+  ) +
+  geom_sf(
+    data = region_counties_sf,
+    fill = NA,
+    color = alpha("white", 0.45),
+    linewidth = 0.2
+  ) +
+  geom_point(
+    data = schools,
+    aes(x = Longitude, y = Latitude),
+    shape = 18,
+    color = "black",
+    size = 3.5
+  ) +
+  geom_point(
+    data = schools,
+    aes(
+      x = Longitude,
+      y = Latitude,
+      color = plot_score_num,
+      text = hover_text
+    ),
+    shape = 18,
+    size = 2.4
+  ) +
+  scale_color_gradientn(
+    colours = pastel_rainbow_colors,
+    limits = c(0, 100),
+    na.value = "white",
+    labels = scales::label_percent(scale = 1),
+    name = "<b>Identity Management<br>Score (%)</b>"
+  ) +
+  labs(
+    title = region_map_title
+  ) +
+  theme_void() +
+  theme(
+    plot.title      = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 10)),
+    legend.position = "right",
+    legend.title    = element_text(face = "bold", size = 10),
+    legend.text     = element_text(size = 9)
+  )
+
+# Convert to plotly
+p_interactive <- ggplotly(map_sf, tooltip = "text", width = 1045, height = 660)
+
+skip_traces <- which(vapply(p_interactive$x$data, function(tr) {
+  is_polygon <- identical(tr$fill, "toself")
+  is_black_outline <- !is.null(tr$marker$color) &&
+    length(tr$marker$color) == 1 &&
+    tr$marker$color %in% c("rgba(0,0,0,1)", "black", "#000000")
+  is_polygon || is_black_outline
+}, logical(1)))
+
+for (i in seq_along(p_interactive$x$data)) {
+  if (!is.null(p_interactive$x$data[[i]]$marker$colorbar)) {
+    p_interactive$x$data[[i]]$marker$colorbar$x       <- 0.69  # Shifted left by 0.11 from 0.80
+    p_interactive$x$data[[i]]$marker$colorbar$y       <- 0.91
+    p_interactive$x$data[[i]]$marker$colorbar$xanchor <- "left"
+    p_interactive$x$data[[i]]$marker$colorbar$yanchor <- "top"
+    p_interactive$x$data[[i]]$marker$colorbar$len     <- 0.45
+  }
+}
+
+# Build zoom-invariant pixel-shifted annotations and APPEND (do not overwrite)
+school_annotations <- lapply(seq_len(nrow(schools)), function(i) {
+  list(
+    x         = schools$Longitude[i],
+    y         = schools$Latitude[i],
+    text      = paste0("<b>", schools$`School Name Short`[i], "</b>"),
+    xshift    = schools$shift_x_px[i],
+    yshift    = schools$shift_y_px[i],
+    xanchor   = schools$xanchor_val[i],
+    yanchor   = "middle",
+    showarrow = FALSE,
+    font      = list(size = 11, color = "black")
+  )
+})
+
+p_interactive$x$layout$annotations <- c(
+  p_interactive$x$layout$annotations,
+  school_annotations
+)
+
+p_interactive %>%
+  style(hoverinfo = "skip", traces = skip_traces) %>%
+  layout(
+    xaxis = list(domain = c(0, 0.72)),  # Anchors map states flush against the left side
+    title = list(
+      text = region_map_title,
+      x = 0.5,
+      xanchor = "center",
+      font = list(size = 14)
+    ),
+    margin = list(t = 55, l = 0, r = 20, b = 15),
+    legend = list(
+      title = list(text = "<b>MAP State Gender<br>Identity Policy Score</b>"),
+      x = 0.48,  # Shifted left by 0.12 from 0.60 (gives "Negative Policy Score" full clearance)
+      y = 0.90,
+      xanchor = "left",
+      yanchor = "top"
+    ),
+    hoverlabel = list(
+      bgcolor = "white",
+      bordercolor = "black",
+      font = list(size = 12, color = "black")
+    )
+  )
+```
+
+```{r city_map, message=FALSE, warning=FALSE, echo=FALSE}
+# Geometry normalization helpers so ggplotly() handles cropped sf collections cleanly
+clean_lines <- function(sf_obj) {
+  sf_obj %>%
+    filter(!st_is_empty(.)) %>%
+    st_collection_extract("LINESTRING") %>%
+    st_cast("MULTILINESTRING")
+}
+
+clean_polys <- function(sf_obj) {
+  sf_obj %>%
+    filter(!st_is_empty(.)) %>%
+    st_collection_extract("POLYGON") %>%
+    st_cast("MULTIPOLYGON")
+}
+
+# Reusable function: 2-pass 3-mile bounding box + dynamic multi-county road/water fetch
+build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 650) {
+  # Pass 1: Identify core institutions explicitly listed in target_city
+  core_schools <- schools_cities %>%
+    filter(str_to_lower(trimws(city)) == str_to_lower(trimws(target_city)))
+
+  if (nrow(core_schools) == 0) {
+    stop(paste("No schools found in dataset for city:", target_city))
+  }
+
+  # Convert buffer_miles to latitude/longitude degrees at the city's midpoint latitude
+  mid_lat     <- mean(core_schools$Latitude, na.rm = TRUE)
+  buf_lat_deg <- buffer_miles / 69.0
+  buf_lon_deg <- buffer_miles / (69.0 * cos(mid_lat * pi / 180))
+
+  city_bbox <- st_bbox(
+    c(
+      xmin = min(core_schools$Longitude, na.rm = TRUE) - buf_lon_deg,
+      ymin = min(core_schools$Latitude,  na.rm = TRUE) - buf_lat_deg,
+      xmax = max(core_schools$Longitude, na.rm = TRUE) + buf_lon_deg,
+      ymax = max(core_schools$Latitude,  na.rm = TRUE) + buf_lat_deg
+    ),
+    crs = 4269 # Matches tigris NAD83 coordinate reference system
+  )
+
+  # Pass 2: Capture all schools (including inner-ring suburbs) inside the expanded box
+  metro_schools <- schools_cities %>%
+    filter(
+      Longitude >= city_bbox["xmin"],
+      Longitude <= city_bbox["xmax"],
+      Latitude  >= city_bbox["ymin"],
+      Latitude  <= city_bbox["ymax"]
+    ) %>%
+    arrange(desc(campus_pct_num))
+
+  # Identify all counties intersecting the expanded bounding box (works across county/state lines)
+  touched_counties <- region_counties_sf %>%
+    filter(lengths(st_intersects(., st_as_sfc(city_bbox))) > 0)
+
+  county_pairs <- touched_counties %>%
+    st_drop_geometry() %>%
+    distinct(STATEFP, COUNTYFP)
+
+  # Fetch and crop land, water, and roads across every touched county
+  metro_land <- touched_counties %>%
+    st_crop(city_bbox) %>%
+    clean_polys()
+
+  metro_water <- map2_dfr(county_pairs$STATEFP, county_pairs$COUNTYFP, function(st_fp, co_fp) {
+    area_water(state = st_fp, county = co_fp, year = 2024)
+  }) %>%
+    st_crop(city_bbox) %>%
+    clean_polys()
+
+  metro_roads <- map2_dfr(county_pairs$STATEFP, county_pairs$COUNTYFP, function(st_fp, co_fp) {
+    roads(state = st_fp, county = co_fp, year = 2024) %>%
+      filter(MTFCC %in% c("S1100", "S1200", "S1400"))
+  }) %>%
+    st_crop(city_bbox) %>%
+    clean_lines()
+
+  # Optional: Support city-specific CSV nudges (city_nudge_x / city_nudge_y) if present, else fall back to nudge_x / nudge_y
+  if (all(c("city_nudge_x", "city_nudge_y") %in% names(metro_schools))) {
+    metro_schools <- metro_schools %>%
+      mutate(
+        c_shift_x = coalesce(city_nudge_x, shift_x_px),
+        c_shift_y = coalesce(city_nudge_y, shift_y_px),
+        c_xanchor = case_when(
+          c_shift_x > 0 ~ "left",
+          c_shift_x < 0 ~ "right",
+          TRUE          ~ "center"
+        )
+      )
+  } else {
+    metro_schools <- metro_schools %>%
+      mutate(
+        c_shift_x = shift_x_px,
+        c_shift_y = shift_y_px,
+        c_xanchor = xanchor_val
+      )
+  }
+
+  # Build the ggplot2 city map
+  map_city_gg <- ggplot() +
+    geom_sf(data = metro_land,  fill = "#F8FAFC", color = NA) +
+    geom_sf(data = metro_water, fill = "#DCEEFB", color = NA) +
+    geom_sf(
+      data = filter(metro_roads, MTFCC == "S1400"), # Local city streets
+      color = "gray89", linewidth = 0.2
+    ) +
+    geom_sf(
+      data = filter(metro_roads, MTFCC %in% c("S1100", "S1200")), # Interstates & major arterials
+      color = "gray78", linewidth = 0.45
+    ) +
+    geom_point(
+      data = metro_schools,
+      aes(x = Longitude, y = Latitude),
+      shape = 18, color = "black", size = 2.5
+    ) +
+    geom_point(
+      data = metro_schools,
+      aes(x = Longitude, y = Latitude, color = campus_pct_num, text = hover_text),
+      shape = 18, size = 1.8
+    ) +
+    scale_color_gradientn(
+      colours = pastel_rainbow_colors,
+      limits = c(0, 100),
+      na.value = "white",
+      labels = scales::label_percent(scale = 1),
+      name = "<b>Identity Management<br>Score (%)</b>"
+    ) +
+    coord_sf(
+      xlim   = c(city_bbox["xmin"], city_bbox["xmax"]),
+      ylim   = c(city_bbox["ymin"], city_bbox["ymax"]),
+      expand = FALSE
+    ) +
+    labs(title = paste0(target_city, " Metro Area Institutions")) +
+    theme_void() +
+    theme(
+      plot.title      = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 10)),
+      plot.margin     = margin(0, 0, 0, 0),
+      legend.position = "right",
+      legend.title    = element_text(face = "bold", size = 10),
+      legend.text     = element_text(size = 9)
+    )
+
+  # Convert to Plotly and attach zoom-invariant pixel annotations
+  p_city <- ggplotly(map_city_gg, tooltip = "text", width = width, height = height)
+
+  # Keep the city map colorbar a fixed pixel height so compact maps (e.g., height = 400) don't compress ticks
+  for (i in seq_along(p_city$x$data)) {
+    if (!is.null(p_city$x$data[[i]]$marker$colorbar)) {
+      p_city$x$data[[i]]$marker$colorbar$lenmode <- "pixels"
+      p_city$x$data[[i]]$marker$colorbar$len     <- min(240, round(height * 0.72))
+      p_city$x$data[[i]]$marker$colorbar$y       <- 0.5
+      p_city$x$data[[i]]$marker$colorbar$yanchor <- "middle"
+    }
+  }
+
+  skip_city_traces <- which(vapply(p_city$x$data, function(tr) {
+    is_polygon <- identical(tr$fill, "toself")
+    is_line    <- identical(tr$mode, "lines")
+    is_black_outline <- !is.null(tr$marker$color) &&
+      length(tr$marker$color) == 1 &&
+      tr$marker$color %in% c("rgba(0,0,0,1)", "black", "#000000")
+    is_polygon || is_line || is_black_outline
+  }, logical(1)))
+
+  city_annotations <- lapply(seq_len(nrow(metro_schools)), function(i) {
+    list(
+      x         = metro_schools$Longitude[i],
+      y         = metro_schools$Latitude[i],
+      text      = paste0("<b>", metro_schools$`School Name Short`[i], "</b>"),
+      xshift    = metro_schools$c_shift_x[i],
+      yshift    = metro_schools$c_shift_y[i],
+      xanchor   = metro_schools$c_xanchor[i],
+      yanchor   = "middle",
+      showarrow = FALSE,
+      font      = list(size = 11, color = "#1E2229")
+    )
+  })
+
+  p_city$x$layout$annotations <- c(
+    p_city$x$layout$annotations,
+    city_annotations
+  )
+
+  p_city %>%
+    style(hoverinfo = "skip", traces = skip_city_traces) %>%
+    layout(
+      title = list(
+        text    = paste0("<b>", target_city, " Metro Area Institutions</b>"),
+        x       = 0.5,
+        xanchor = "center",
+        font    = list(size = 14, color = "#1E2229")
+      ),
+      margin = list(t = 55, b = 20, l = 20, r = 30),
+      hoverlabel = list(
+        bgcolor     = "white",
+        bordercolor = "#1E2229",
+        font        = list(size = 12, color = "#1E2229")
+      )
+    ) %>%
+    config(responsive = TRUE)
+}
+
+```
+
+```{r chicago_map, message=FALSE, warning=FALSE, echo=FALSE, results='asis'}
+# Chicago map only for demo data
+if (!use_real_data) {
+  cat("\n\n### Chicago Metro Area {#chicago_map}\n\n")
+  build_city_map("Chicago", buffer_miles = 3)
+}
+
+```
+
+
+```{r cleveland_map, warning=FALSE, message=FALSE, echo=FALSE, results='asis'}
+# Cleveland map only for demo data
+if (!use_real_data) {
+  cat("\n\n### Cleveland Metro Area {#cleveland_map}\n\n")
+  build_city_map("Cleveland", buffer_miles = 4, height = 400)
+}
+```
+
+```{r milwaukee_map, warning=FALSE, message=FALSE, echo=FALSE, results='asis'}
+# Milwaukee map only for demo data
+if (!use_real_data) {
+  cat("\n\n### Milwaukee Metro Area {#milwaukee_map}\n\n")
+  build_city_map("Milwaukee", buffer_miles = 3, height=500)
+}
+```
+
+```{r cincinnati_map, warning=FALSE, message=FALSE, echo=FALSE, results='asis'}
+# Cincinnati map only for demo data
+if (!use_real_data) {
+  cat("\n\n### Cincinnati Metro Area {#cincinnati_map}\n\n")
+  build_city_map("Cincinnati", buffer_miles = 3, height=500)
+}
+```
+
+
+```{r category_cluster_bar, warning=FALSE, message=FALSE, echo=FALSE}
+
+if (use_real_data) {
+  school_data <- schools
+} else {
+  school_data <- schools_cities
+}
+
+# 1. Dynamically detect which category percentage columns exist in the loaded dataset
+available_cat_cols <- intersect(
+  c("Common App", "Admissions Pct", "Identity Pct", "Resources Pct", "Housing and Facilities Pct"),
+  c("Common App", names(school_data))
+)
+
+# 2. Reshape into long format (excluding 000000 city cluster markers)
+cluster_df <- school_data %>%
+  filter(unitid_clean != "000000") %>%
+  mutate(
+    school_ordered = fct_rev(factor(`School Name Short`)),
+    `Common App`   = if_else(uses_common_app, as.character(common_app_pct), NA_character_)
+  ) %>%
+  select(
+    school_ordered,
+    `School Name`,
+    `Direct App Allowed`,
+    common_app, city, state,
+    all_of(available_cat_cols)
+  ) %>%
+  pivot_longer(
+    cols      = all_of(available_cat_cols),
+    names_to  = "Category_Raw",
+    values_to = "Pct_Raw"
+  ) %>%
+  mutate(
+    Category = recode(
+      Category_Raw,
+      "Common App"                 = "Common App",
+      "Admissions Pct"             = "Admissions (Direct)",
+      "Identity Pct"               = "Identity Management",
+      "Resources Pct"              = "Campus Resources",
+      "Housing and Facilities Pct" = "Housing & Facilities"
+    ),
+    Category = factor(
+      Category,
+      levels = c(
+        "Common App",
+        "Admissions (Direct)",
+        "Identity Management",
+        "Campus Resources",
+        "Housing & Facilities"
+      )
+    ),
+    Pct_Num = parse_number(as.character(Pct_Raw)),
+    bar_label = paste0(Category, " (", sprintf("%.1f%%", Pct_Num), ")"),
+    hover_lbl = paste0(
+      "<b>", `School Name`, "</b><br>",
+      city, ", ", state,"<br>",
+      "Category: <b>", Category, "</b><br>",
+      "Score: <b>", sprintf("%.1f%%", Pct_Num), "</b>"
+    )
+  ) %>%
+  filter(!is.na(Pct_Num))
+
+# 3. Dynamically calculate vertical height from school count & category count
+n_schools     <- n_distinct(cluster_df$school_ordered)
+n_cats        <- length(available_cat_cols)
+px_per_bar    <- 21    # Desired pixel height per individual bar 
+cluster_pad   <- 13    # Vertical breathing room between school clusters
+top_margin_px <- 115   # Fixed space for title + legend
+bot_margin_px <- 65    # Fixed space for x-axis ticks & title
+
+chart_height <- top_margin_px + bot_margin_px +
+  (n_schools * ((n_cats * px_per_bar) + cluster_pad))
+
+# 4. Build horizontal clustered bar chart
+dodge_cfg <- position_dodge2(
+  width    = 0.88,
+  preserve = "single",
+  padding  = 0.04,
+  reverse  = TRUE
+)
+
+p_cluster_bar <- ggplot(
+  cluster_df,
+  aes(x = Pct_Num, y = school_ordered, fill = Category, group = Category)
+) +
+  geom_col(
+    aes(text = hover_lbl),
+    position  = dodge_cfg,
+    width     = 0.84,
+    color     = "#1E2229",
+    linewidth = 0.3
+  ) +
+  geom_text(
+    aes(x = 1.5, label = bar_label),
+    position = dodge_cfg,
+    hjust    = 0,
+    size     = 3.1,
+    fontface = "bold",
+    color    = "#1E2229"
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Common App"           = "#CAFFBF", # Pastel Mint Green
+      "Admissions (Direct)"  = "#5BCEFA", # Trans Flag Sky Blue
+      "Identity Management"  = "#F5A9B8", # Trans Flag Soft Pink
+      "Campus Resources"     = "#A0C4FF", # Pastel Periwinkle
+      "Housing & Facilities" = "#BDB2FF"  # Pastel Lavender
+    ),
+    breaks = c(
+      "Common App",
+      "Admissions (Direct)",
+      "Identity Management",
+      "Campus Resources",
+      "Housing & Facilities"
+    ),
+    name = "Evaluation Category"
+  ) +
+  scale_x_continuous(
+    limits = c(0, 105),
+    breaks = seq(0, 100, by = 20),
+    labels = scales::label_percent(scale = 1),
+    expand = c(0.01, 0)
+  ) +
+  labs(
+    title = "Institutional Score Breakdown by Category",
+    x     = "Category Score (%)",
+    y     = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title         = element_text(face = "bold", size = 13, hjust = 0.5, margin = margin(b = 12)),
+    panel.grid.major.y = element_line(color = "#CBD5E1", linewidth = 0.7),
+    panel.grid.major.x = element_line(color = "#E2E8F0", linetype = "dashed"),
+    panel.grid.minor   = element_blank(),
+    axis.text.y        = element_text(face = "bold", size = 11, color = "#1E2229"),
+    axis.text.x        = element_text(size = 9.5, color = "#4A5568"),
+    axis.title.x       = element_text(face = "bold", size = 10, color = "#2D3748", margin = margin(t = 8)),
+    legend.position    = "top"
+  )
+
+# 5. Convert to interactive Plotly widget with responsive width & dynamic height
+p_cluster_plotly <- ggplotly(p_cluster_bar, tooltip = "text", height = chart_height)
+
+text_traces <- which(vapply(p_cluster_plotly$x$data, function(tr) {
+  identical(tr$mode, "text")
+}, logical(1)))
+
+# Convert fixed pixel offsets into normalized [0, 1] y-coordinates so header spacing never drifts
+plot_area_px <- chart_height - top_margin_px - bot_margin_px
+title_y_norm <- 1 + ((top_margin_px - 22) / plot_area_px)
+legend_y_norm <- 1 + (14 / plot_area_px)
+
+p_cluster_plotly %>%
+  style(
+    hoverinfo    = "skip",
+    textposition = "middle right",
+    traces       = text_traces
+  ) %>%
+  layout(
+    autosize = TRUE,
+    height   = chart_height,
+    title = list(
+      text    = "<b>Institutional Score Breakdown by Category</b>",
+      x       = 0.5,
+      y       = title_y_norm,
+      yref    = "paper",
+      xanchor = "center",
+      yanchor = "top",
+      font    = list(size = 14, color = "#1E2229")
+    ),
+    margin = list(t = top_margin_px, l = 155, r = 30, b = bot_margin_px, autoexpand = TRUE),
+    legend = list(
+      orientation = "h",
+      traceorder  = "normal",
+      x           = 0.45,
+      y           = legend_y_norm,
+      yref        = "paper",
+      xanchor     = "center",
+      yanchor     = "bottom",
+      font        = list(size = 10.5, color = "#1E2229"),
+      itemwidth   = 20,
+      entrywidth  = 0,
+      title       = list(text = "")
+    ),
+    hoverlabel = list(
+      bgcolor     = "white",
+      bordercolor = "#1E2229",
+      font        = list(size = 12, color = "#1E2229")
+    )
+  ) %>%
+  config(responsive = TRUE)
+```

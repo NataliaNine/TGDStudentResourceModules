@@ -86,7 +86,7 @@ options(tigris_use_cache = TRUE)
 
 ```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
 # Switches between real dataset and dummy dataset that shows more features. 
-use_real_data           <- TRUE
+use_real_data           <- FALSE
 region_map_title        <- "<b>Target Institutions, TGD Inclusion and Support Indicators, and MAP State Policy Scores</b>"
 pastel_rainbow_colors   <- c("#FFADAD", "#FFD6A5", "#FDFFB6", "#CAFFBF", "#A0C4FF", "#BDB2FF")
 filename_realdata       <- "Filtered School Data - 4 Category.csv"
@@ -457,7 +457,8 @@ cat_colors <- c(
   "Admissions (Direct)"  = "#5BCEFA",
   "Identity Management"  = "#F5A9B8",
   "Campus Resources"     = "#A0C4FF",
-  "Housing & Facilities" = "#BDB2FF"
+  "Housing & Facilities" = "#BDB2FF",
+  "Overall Campus Score" = "#FFD6A5"
 )
 
 map_tier_rgba <- c(
@@ -470,7 +471,10 @@ map_tier_rgba <- c(
 
 available_cat_cols <- c(
   "Common App",
-  intersect(c("Admissions Pct", "Identity Pct", "Resources Pct", "Housing and Facilities Pct"), names(school_data))
+  intersect(
+    c("Admissions Pct", "Identity Pct", "Resources Pct", "Housing and Facilities Pct", "Campus Pct"),
+    names(school_data)
+  )
 )
 
 # 1. Build ordered school-level metadata sorted alphabetically by state, then School Name Short
@@ -480,10 +484,9 @@ school_meta <- school_data %>%
   arrange(state, `School Name Short`) %>%
   mutate(
     school_label = sprintf(
-      "<b>%s</b><br><span style='font-size:10px; color:#4A5568; font-weight:normal;'>%s, %s<br>Campus Score: %s<br>MAP GI: %.1f | SO: %.1f</span>",
+      "<b>%s</b><br><span style='font-size:10px; color:#4A5568; font-weight:normal;'>%s, %s<br>MAP GI: %.1f | SO: %.1f</span>",
       `School Name Short`,
       city, state,
-      `Campus Pct`,
       `State MAP GI Score`,
       `State MAP SO Score`
     ),
@@ -503,7 +506,8 @@ cluster_df <- school_meta %>%
         "Admissions Pct"             = "Admissions (Direct)",
         "Identity Pct"               = "Identity Management",
         "Resources Pct"              = "Campus Resources",
-        "Housing and Facilities Pct" = "Housing & Facilities"
+        "Housing and Facilities Pct" = "Housing & Facilities",
+        "Campus Pct"                 = "Overall Campus Score"
       ),
       levels = names(cat_colors)
     ),
@@ -539,15 +543,15 @@ state_band_shapes <- lapply(seq_len(nrow(active_schools)), function(i) {
 
 n_schools     <- nrow(active_schools)
 n_cats        <- length(available_cat_cols)
-top_margin_px <- 115
+top_margin_px <- 170
 bot_margin_px <- 65
 chart_height  <- top_margin_px + bot_margin_px + (n_schools * ((n_cats * 22) + 14))
 
-dodge_cfg <- position_dodge2(width = 0.86, preserve = "single", padding = 0.04, reverse = TRUE)
+dodge_cfg <- position_dodge2(width = 0.88, preserve = "single", padding = 0.04, reverse = TRUE)
 
 p_cluster_bar <- ggplot(cluster_df, aes(x = Pct_Num, y = school_ordered, fill = Category, group = Category)) +
-  geom_col(aes(text = hover_lbl), position = dodge_cfg, width = 0.82, color = "#1E2229", linewidth = 0.3) +
-  geom_text(aes(x = 1.5, label = bar_label), position = dodge_cfg, size = 3.1, fontface = "bold", color = "#1E2229") +
+  geom_col(aes(text = hover_lbl), position = dodge_cfg, width = 0.84, color = "#1E2229", linewidth = 0.3) +
+  geom_text(aes(x = 1.5, label = bar_label), position = dodge_cfg, size = 3.0, fontface = "bold", color = "#1E2229") +
   scale_fill_manual(values = cat_colors) +
   scale_x_continuous(limits = c(0, 105), breaks = seq(0, 100, by = 20), labels = scales::label_percent(scale = 1), expand = c(0.01, 0)) +
   labs(x = "Category Score (%)", y = NULL) +
@@ -565,8 +569,8 @@ p_cluster_plotly <- ggplotly(p_cluster_bar, tooltip = "text", height = chart_hei
 
 text_traces   <- which(vapply(p_cluster_plotly$x$data, function(tr) identical(tr$mode, "text"), logical(1)))
 plot_area_px  <- chart_height - top_margin_px - bot_margin_px
-title_y_norm  <- 1 + ((top_margin_px - 22) / plot_area_px)
-legend_y_norm <- 1 + (14 / plot_area_px)
+title_y_norm  <- 1 + ((top_margin_px - 18) / plot_area_px)
+legend_y_norm <- 1 + (18 / plot_area_px)
 
 p_cluster_plotly %>%
   style(hoverinfo = "skip", textposition = "middle right", traces = text_traces) %>%
@@ -577,11 +581,214 @@ p_cluster_plotly %>%
     xaxis    = list(title = list(text = "<b>Category Score (%)</b>", standoff = 8)),
     title    = list(text = "<b>Institutional Score Breakdown by Category</b>", x = 0.5, y = title_y_norm, yref = "paper", xanchor = "center", yanchor = "top", font = list(size = 14, color = "#1E2229")),
     margin   = list(t = top_margin_px, l = 155, r = 30, b = bot_margin_px, autoexpand = TRUE),
-    legend   = list(orientation = "h", traceorder = "normal", x = 0.45, y = legend_y_norm, yref = "paper", xanchor = "center", yanchor = "bottom", font = list(size = 10.5, color = "#1E2229"), itemwidth = 20, entrywidth = 0, title = list(text = "")),
+    legend   = list(
+      orientation    = "h",
+      traceorder     = "normal",
+      x              = 0.5,
+      y              = legend_y_norm,
+      yref           = "paper",
+      xanchor        = "center",
+      yanchor        = "bottom",
+      font           = list(size = 10.5, color = "#1E2229"),
+      itemwidth      = 24,
+      entrywidth     = 0.29,
+      entrywidthmode = "fraction",
+      title          = list(text = "")
+    ),
     hoverlabel = list(bgcolor = "white", bordercolor = "#1E2229", font = list(size = 12, color = "#1E2229"))
   ) %>%
   config(responsive = TRUE)
 ```
 
+```{r score_delta_dumbbell, warning=FALSE, message=FALSE, echo=FALSE}
+dumbbell_source <- if (use_real_data) schools else schools_cities
 
+dumbbell_colors <- c(
+  "Own Interface App Score" = "#5BCEFA",
+  "Common App Score"        = "#CAFFBF",
+  "Campus Experience Score" = "#FFD6A5"
+)
+
+# 1. Extract & sort institutions descending by Campus Score, then max App Score
+db_base <- dumbbell_source %>%
+  filter(unitid_clean != "000000") %>%
+  mutate(
+    own_app_num    = if_else(allows_direct, parse_number(as.character(`Admissions Pct`)), NA_real_),
+    common_app_num = if_else(uses_common_app, parse_number(as.character(common_app_pct)), NA_real_),
+    campus_num     = campus_pct_num,
+    max_app_num    = pmax(own_app_num, common_app_num, na.rm = TRUE),
+    school_hover   = paste0(
+      "<b>", `School Name`, "</b><br>",
+      city, ", ", state, "<br>",
+      if_else(!is.na(common_app_num), sprintf("Common App Score: <b>%.1f%%</b><br>", common_app_num), ""),
+      if_else(!is.na(own_app_num), sprintf("Direct App Score: <b>%.1f%%</b><br>", own_app_num), ""),
+      sprintf("Overall Campus Score: <b>%.1f%%</b>", campus_num)
+    )
+  ) %>%
+  filter(!is.na(campus_num)) %>%
+  arrange(desc(campus_num), desc(max_app_num), `School Name Short`) %>%
+  mutate(
+    school_ordered = factor(`School Name Short`, levels = rev(unique(`School Name Short`))),
+    min_score      = pmin(own_app_num, common_app_num, campus_num, na.rm = TRUE),
+    max_score      = pmax(own_app_num, common_app_num, campus_num, na.rm = TRUE)
+  )
+
+# 2. Pivot to long format & compute smart label offsets so overlapping values never collide
+db_points <- db_base %>%
+  select(
+    `School Name`, `School Name Short`, school_ordered, school_hover,
+    `Own Interface App Score` = own_app_num,
+    `Common App Score`        = common_app_num,
+    `Campus Experience Score` = campus_num
+  ) %>%
+  pivot_longer(
+    cols      = c(`Own Interface App Score`, `Common App Score`, `Campus Experience Score`),
+    names_to  = "Domain",
+    values_to = "Score"
+  ) %>%
+  filter(!is.na(Score)) %>%
+  mutate(
+    Domain = factor(Domain, levels = names(dumbbell_colors)),
+    dom_rank = case_when(
+      Domain == "Campus Experience Score" ~ 3L,
+      Domain == "Common App Score"        ~ 2L,
+      TRUE                                ~ 1L
+    )
+  ) %>%
+  group_by(`School Name Short`) %>%
+  arrange(Score, dom_rank, .by_group = TRUE) %>%
+  mutate(
+    pt_idx      = row_number(),
+    n_pts       = n(),
+    is_tie_prev = if_else(pt_idx > 1, abs(Score - lag(Score)) < 0.05, FALSE),
+    is_tie_next = if_else(pt_idx < n_pts, abs(Score - lead(Score)) < 0.05, FALSE),
+    label_pos   = case_when(
+      pt_idx == 1 & !is_tie_next ~ "left",
+      pt_idx == n_pts            ~ "right",
+      TRUE                       ~ "top"
+    ),
+    label_txt   = if_else(is_tie_next & pt_idx == 1, "", sprintf("%.1f%%", Score)),
+    x_text      = case_when(
+      label_pos == "left"  ~ Score - 1.4,
+      label_pos == "right" ~ Score + 1.4,
+      TRUE                 ~ Score
+    ),
+    y_text_num  = as.numeric(school_ordered) + if_else(label_pos == "top", 0.30, 0.0)
+  ) %>%
+  ungroup()
+
+x_min_bound  <- max(0, floor((min(db_base$min_score, na.rm = TRUE) - 10) / 5) * 5)
+db_top_px    <- 135
+db_bot_px    <- 60
+db_height    <- max(460, db_top_px + db_bot_px + (nrow(db_base) * 44))
+db_plot_px   <- db_height - db_top_px - db_bot_px
+db_title_y   <- 1 + ((db_top_px - 16) / db_plot_px)
+db_legend_y  <- 1 + (16 / db_plot_px)
+
+p_dumbbell <- ggplot() +
+  geom_segment(
+    data      = db_base,
+    aes(x = min_score, xend = max_score, y = school_ordered, yend = school_ordered),
+    color     = "#94A3B8",
+    linewidth = 1.6
+  ) +
+  geom_point(
+    data   = db_points,
+    aes(x = Score, y = school_ordered, fill = Domain, text = school_hover),
+    shape  = 21,
+    size   = 4.2,
+    color  = "#1E2229",
+    stroke = 0.5
+  ) +
+  geom_text(
+    data     = db_points %>% filter(label_pos == "left", label_txt != ""),
+    aes(x = x_text, y = y_text_num, label = label_txt),
+    hjust    = 1,
+    size     = 3.2,
+    fontface = "bold",
+    color    = "#1E2229"
+  ) +
+  geom_text(
+    data     = db_points %>% filter(label_pos == "right", label_txt != ""),
+    aes(x = x_text, y = y_text_num, label = label_txt),
+    hjust    = 0,
+    size     = 3.2,
+    fontface = "bold",
+    color    = "#1E2229"
+  ) +
+  geom_text(
+    data     = db_points %>% filter(label_pos == "top", label_txt != ""),
+    aes(x = x_text, y = y_text_num, label = label_txt),
+    hjust    = 0.5,
+    size     = 3.2,
+    fontface = "bold",
+    color    = "#1E2229"
+  ) +
+  scale_fill_manual(values = dumbbell_colors, name = "") +
+  scale_x_continuous(
+    limits = c(x_min_bound, 103),
+    breaks = seq(x_min_bound, 100, by = 5),
+    expand = c(0.02, 0)
+  ) +
+  labs(x = "Score Percentage (%)", y = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.major.x = element_line(color = "#E2E8F0", linewidth = 0.7),
+    panel.grid.minor   = element_blank(),
+    axis.text.y        = element_text(face = "bold", size = 9.5, color = "#1E2229"),
+    axis.text.x        = element_text(size = 10, color = "#2D3748"),
+    axis.title.x       = element_text(face = "bold", size = 11, color = "#1E2229", margin = margin(t = 8))
+  )
+
+p_dumbbell_plotly <- ggplotly(p_dumbbell, tooltip = "text", height = db_height)
+
+text_traces <- which(vapply(p_dumbbell_plotly$x$data, function(tr) {
+  identical(tr$mode, "text")
+}, logical(1)))
+
+db_skip_traces <- which(vapply(p_dumbbell_plotly$x$data, function(tr) {
+  !is.null(tr$mode) && tr$mode %in% c("lines", "text")
+}, logical(1)))
+
+p_dumbbell_plotly %>%
+  style(textposition = "middle left",   traces = text_traces[1]) %>%
+  style(textposition = "middle right",  traces = text_traces[2]) %>%
+  style(textposition = "middle center", traces = text_traces[3]) %>%
+  style(hoverinfo = "skip", traces = db_skip_traces) %>%
+  layout(
+    autosize = TRUE,
+    height   = db_height,
+    xaxis    = list(title = list(text = "<b>Score Percentage (%)</b>", standoff = 10)),
+    title    = list(
+      text    = paste0(
+        "<b>Score Delta: Application vs. On-Campus Experience (%)</b><br>",
+        "<span style='font-size:12px; font-weight:normal; color:#2D3748;'>",
+        "On-Campus Experience scores consistently outpace Application scores across all institutions",
+        "</span>"
+      ),
+      x       = 0.5,
+      y       = db_title_y,
+      yref    = "paper",
+      xanchor = "center",
+      yanchor = "top",
+      font    = list(size = 15, color = "#1E2229")
+    ),
+    margin = list(t = db_top_px, l = 135, r = 35, b = db_bot_px, autoexpand = TRUE),
+    legend = list(
+      orientation = "h",
+      traceorder  = "normal",
+      x           = 0.5,
+      y           = db_legend_y,
+      yref        = "paper",
+      xanchor     = "center",
+      yanchor     = "bottom",
+      font        = list(size = 10.5, color = "#1E2229"),
+      itemwidth   = 24,
+      title       = list(text = "")
+    ),
+    hoverlabel = list(bgcolor = "white", bordercolor = "#1E2229", font = list(size = 12, color = "#1E2229"))
+  ) %>%
+  config(responsive = TRUE)
+```
 
