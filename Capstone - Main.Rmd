@@ -1,5 +1,5 @@
 ---
-title: "Institutional Signaling of Support and Inclusion for TGD Students Visualization"
+title: "Institutional Signaling of Support and Inclusion for TGD Students"
 author: "Natalia Croomhill"
 date: "November 30, 2026"
 output:
@@ -178,6 +178,13 @@ if (use_real_data) {
 }
 common_app_pct <- loaded$common_app_pct
 
+# Dynamically match colorbar legend title to the active color-control metric
+colorbar_legend_title <- if ("Campus Pct" %in% names(schools)) {
+  "<b>Campus Score (%)</b>"
+} else {
+  "<b>Identity Management<br>Score (%)</b>"
+}
+
 # Shared Plotly helpers for regional & city maps
 get_skip_traces <- function(p) {
   which(vapply(p$x$data, function(tr) {
@@ -277,7 +284,7 @@ map_sf <- ggplot() +
     limits = c(0, 100),
     na.value = "white",
     labels = scales::label_percent(scale = 1),
-    name = "<b>Identity Management<br>Score (%)</b>"
+    name = colorbar_legend_title
   ) +
   theme_void()
 
@@ -374,7 +381,7 @@ build_city_map <- function(target_city, buffer_miles = 3, width = 650, height = 
     geom_point(data = metro_schools, aes(x = Longitude, y = Latitude, color = campus_pct_num, text = hover_text), shape = 18, size = 1.8) +
     scale_color_gradientn(
       colours = pastel_rainbow_colors, limits = c(0, 100), na.value = "white",
-      labels = scales::label_percent(scale = 1), name = "<b>Identity Management<br>Score (%)</b>"
+      labels = scales::label_percent(scale = 1), name = colorbar_legend_title
     ) +
     coord_sf(xlim = c(city_bbox["xmin"], city_bbox["xmax"]), ylim = c(city_bbox["ymin"], city_bbox["ymax"]), expand = FALSE) +
     theme_void()
@@ -473,9 +480,10 @@ school_meta <- school_data %>%
   arrange(state, `School Name Short`) %>%
   mutate(
     school_label = sprintf(
-      "<b>%s</b><br><span style='font-size:10px; color:#4A5568; font-weight:normal;'>%s, %s<br>MAP GI: %.1f | SO: %.1f</span>",
+      "<b>%s</b><br><span style='font-size:10px; color:#4A5568; font-weight:normal;'>%s, %s<br>Campus Score: %s<br>MAP GI: %.1f | SO: %.1f</span>",
       `School Name Short`,
       city, state,
+      `Campus Pct`,
       `State MAP GI Score`,
       `State MAP SO Score`
     ),
@@ -574,3 +582,6 @@ p_cluster_plotly %>%
   ) %>%
   config(responsive = TRUE)
 ```
+
+
+
