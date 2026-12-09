@@ -86,7 +86,7 @@ options(tigris_use_cache = TRUE)
 
 ```{r data, warning=FALSE, message=FALSE, include=FALSE, echo=FALSE}
 # Switches between real dataset and dummy dataset that shows more features. 
-use_real_data           <- FALSE
+use_real_data           <- TRUE
 region_map_title        <- "<b>Target Institutions, TGD Inclusion and Support Indicators, and MAP State Policy Scores</b>"
 pastel_rainbow_colors   <- c("#FFADAD", "#FFD6A5", "#FDFFB6", "#CAFFBF", "#A0C4FF", "#BDB2FF")
 filename_realdata       <- "Filtered School Data - 4 Category.csv"
@@ -305,6 +305,8 @@ p_interactive$x$layout$annotations <- c(p_interactive$x$layout$annotations, buil
 p_interactive %>%
   style(hoverinfo = "skip", traces = get_skip_traces(p_interactive)) %>%
   layout(
+    paper_bgcolor = "#FFFFFF",
+    plot_bgcolor  = "#FFFFFF",
     xaxis = list(domain = c(0, 0.72)),
     title = list(
       text    = region_map_title,
